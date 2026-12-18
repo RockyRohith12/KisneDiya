@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KisneDiya app prototype</title>
+<meta name="claude:search" content="A clickable phone prototype of KisneDiya, an Android app that marks every ID copy you share with a unique code so a leaked copy can be traced to its recipient. You can take a photo of a card, mark and hide sensitive parts, make a marked copy, and trace a copy from a photo by reading its QR marks. A side panel shows how the app reassures people, stays secure and protects the most sensitive data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--ink:light-dark(#111417,#eef1f3);--mute:light-dark(#4b555e,#a9b3bb);--red:#c8172d;--line:light-dark(#b7c0c8,#2c3237);--app:#0f1113;--card:#1b1e21;--card2:#24282c;--aw:#f2f4f5;--am:#9aa3ab;--ok:#3fbf7f;--warn:#f0a33a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ff6b7d;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:28px 16px 48px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:40px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);padding-top:16px}}
+.top h1{font-size:clamp(32px,4.4vw,48px)}
+.top p{color:var(--mute);max-width:60ch;margin:12px 0 0}
+.tag{font-size:13px;color:var(--mute);margin-top:6px}
+.crit{margin-top:28px;display:grid;gap:18px}
+.crit section{border-top:3px solid var(--ink);padding-top:14px}
+.crit section:first-child{border-color:var(--red)}
+.crit h2{font-size:22px}
+.crit ul{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.crit li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;font-size:15px}
+.crit li button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:4px 10px;font-size:13px;min-height:32px;white-space:nowrap}
+.crit li button:hover{border-color:var(--red);color:var(--red)}
+.phone{position:sticky;top:20px;width:min(400px,100%);margin:0 auto;background:#050607;border-radius:44px;padding:12px;box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
+@media(max-width:900px){.phone{position:static}}
+.scr{background:var(--app);color:var(--aw);border-radius:34px;height:min(800px,86vh);min-height:600px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+</style>
+<div class="wrap">
+<div class="side">
+  <div class="top">
+    <h1>KisneDiya, the app</h1>
+    <p>Every ID copy you share gets its own code. If a copy turns up somewhere it shouldn't, scan it and see who you gave it to. Take a photo of a card (on a phone it opens the camera), hide what isn't needed, make the marked copy, then photograph that copy to trace it. The marking and tracing follow the same rules as the team's Python engine.</p>
+    <div class="tag">Prototype with a made-up sample student card. No real IDs.</div>
+  </div>
+  <div class="crit" id="crit"></div>
+</div>
+<div class="phone"><div class="scr" id="app"></div></div>
+</div>
+
+<style>
+.bar{display:flex;align-items:center;gap:8px;padding:18px 18px 8px;min-height:62px}
+.bar h2{font-size:19px;flex:1}
+.ib{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);color:var(--aw);display:grid;place-items:center;flex:none}
+.ib svg{width:20px;height:20px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 18px 10px}
+.chip{font-size:12px;color:var(--am);background:var(--card);border-radius:20px;padding:3px 10px;display:inline-flex;gap:5px;align-items:center}
+.chip i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block}
+.body{flex:1;overflow-y:auto;padding:4px 18px 18px;display:flex;flex-direction:column;gap:12px}
+.foot{padding:12px 18px 22px;display:grid;gap:8px}
+.btn{min-height:50px;border-radius:14px;border:0;background:var(--red);color:#fff;font-weight:600;font-size:16px;padding:0 16px}
+.btn.alt{background:var(--card2);color:var(--aw)}
+.btn:disabled{opacity:.4;cursor:default}
+.box{background:var(--card);border-radius:16px;padding:14px}
+.box h3{font-size:16px;margin-bottom:4px}
+.box p{margin:0;color:var(--am);font-size:14px}
+.sm{font-size:13px;color:var(--am);margin:0}
+.big{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;text-align:left;width:100%;border:0;color:var(--aw);background:var(--card);border-radius:18px;padding:16px;min-height:76px}
+.big.hero{background:var(--red)}
+.big.hero p{color:#ffd9de}
+.big b{display:block;font-size:17px}
+.big p{margin:2px 0 0;font-size:13px;color:var(--am)}
+.big svg{width:30px;height:30px}
+.row{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:12px 14px;min-height:56px}
+.row .t{flex:1}
+.row>svg{width:24px;height:24px;flex:none}
+.row .t b{display:block;font-size:15px;font-weight:600}
+.row .t span{font-size:13px;color:var(--am)}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;letter-spacing:.08em}
+.lvl{font-size:11px;font-weight:600;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.lvl.x{background:#4a1018;color:#ff8f9c}.lvl.h{background:#4a3410;color:#ffcf86}.lvl.n{background:#23292e;color:var(--am)}
+.sw{width:52px;height:30px;border-radius:20px;border:0;background:#3a4046;position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.sw[aria-checked=true]{background:var(--red)}
+.sw[aria-checked=true]::after{left:25px}
+canvas{width:100%;height:auto;display:block;border-radius:10px;background:#eef3f8}
+input[type=text],input[type=date],select{width:100%;min-height:48px;font-size:16px;border-radius:12px;border:1px solid #33393f;background:var(--card);color:var(--aw);padding:0 12px}
+label.l{font-size:13px;color:var(--am);display:block;margin-bottom:4px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{min-height:40px;border-radius:20px;border:1px solid #3a4046;background:transparent;color:var(--aw);padding:0 14px;font-size:14px}
+.pill[aria-pressed=true]{background:var(--aw);color:#111;border-color:var(--aw)}
+.res{border-radius:18px;padding:18px}
+.res.ok{background:#13301f}.res.mb{background:#3a2a10}.res.no{background:var(--card)}
+.res h3{font-size:22px;margin:4px 0 8px}
+.res .k{font-size:13px;color:var(--am)}
+.dots{display:flex;gap:6px;margin:10px 0}
+.dots span{width:36px;height:42px;border-radius:8px;display:grid;place-items:center;background:#2a2f34;font-family:ui-monospace,Menlo,monospace;font-weight:700;font-size:18px}
+.dots span.m{background:#1f5a3a}.dots span.q{color:#6c757d}
+.sheet{position:absolute;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;z-index:5}
+.sheet>div{background:#1d2023;border-radius:26px 26px 30px 30px;padding:22px 18px 22px;width:100%;display:grid;gap:12px}
+.sheet h3{font-size:20px}
+.sheet p{margin:0;color:var(--am);font-size:14px}
+.lock{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}
+.lock h2{font-size:30px}
+.fp{width:96px;height:96px;border-radius:50%;border:2px solid var(--red);background:transparent;color:var(--aw);display:grid;place-items:center;margin-top:20px}
+.fp svg{width:52px;height:52px}
+.fp.scan{animation:pulse .7s ease-in-out 2}
+@keyframes pulse{50%{transform:scale(.92);border-color:var(--ok)}}
+.cam{position:relative;background:#000;border-radius:18px;padding:30px 16px;overflow:hidden}
+.cam::before{content:"";position:absolute;inset:18px 8px;border:2px dashed rgba(255,255,255,.55);border-radius:12px}
+.cam canvas{transform:rotate(-3deg) scale(.9);box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.cam.got::before{border-color:var(--ok);border-style:solid}
+.warnbox{background:#3a1218;border-radius:14px;padding:12px 14px;font-size:14px;color:#ffc2ca}
+.okline{display:flex;gap:8px;align-items:flex-start;font-size:14px}
+.okline svg{width:18px;height:18px;flex:none;margin-top:2px;color:var(--ok)}
+.tabbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #23272b;padding:6px 6px 16px}
+.tabbar button{border:0;background:transparent;color:var(--am);font-size:11px;display:grid;justify-items:center;gap:2px;min-height:50px}
+.tabbar button[aria-current=page]{color:var(--aw)}
+.tabbar svg{width:22px;height:22px}
+.toast{position:absolute;left:18px;right:18px;bottom:90px;background:#e9ecee;color:#111;border-radius:12px;padding:10px 14px;font-size:14px;z-index:6}
+</style>
+
+<style>
+.cvm{touch-action:none;cursor:crosshair}
+.tch{min-height:38px;border-radius:19px;border:2px solid var(--c);background:transparent;color:var(--aw);padding:0 12px;font-size:13px}
+.tch[aria-pressed=true]{background:var(--c);color:#111;font-weight:600}
+.shot{width:100%;border-radius:10px;display:block}
+.busy{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--am)}
+.busy i{width:16px;height:16px;border:2px solid var(--am);border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hid{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+</style>
+<input type="file" id="capFile" class="hid" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
+<input type="file" id="traceFile" class="hid" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
+<script src="lib/qrcode.js"></script>
+<script src="lib/jsQR.js"></script>
+<script>
+{
+/* ---------- engine: same rules as core/codes.py and core/matcher.py ---------- */
+const ALPHABET = "ACDEFHJKLMNPQRTUVWXY3479", LEN = 6, MIN_DIFF = 4, CONFIRM = 4, POSSIBLE = 3, MARGIN = 2;
+const diff = (a, b) => [...a].reduce((n, c, i) => n + (c !== b[i]), 0);
+function rnd(n) { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }
+function newCode(existing) {
+  for (let t = 0; t < 100000; t++) {
+    let c = ""; for (let i = 0; i < LEN; i++) c += ALPHABET[rnd(ALPHABET.length)];
+    if (existing.every(o => diff(c, o) >= MIN_DIFF)) return c;
+  }
+  throw new Error("log full");
+}
+function cleanReading(text) {
+  text = text.trim().toUpperCase().replace(/[ -]/g, "");
+  if (text.startsWith("KD:")) text = text.slice(3);
+  if (text.length !== LEN) return null;
+  return [...text].map(c => ALPHABET.includes(c) ? c : "?").join("");
+}
+function match(reading, log) {
+  const scored = log.map(c => [[...reading].filter((ch, i) => ch === c.code[i]).length, c]).sort((a, b) => b[0] - a[0]);
+  if (!scored.length) return { status: "unknown", copy: null, matched: 0 };
+  const [best, copy] = scored[0], second = scored[1] ? scored[1][0] : 0;
+  if (best - second >= MARGIN && best >= CONFIRM) return { status: "identified", copy, matched: best };
+  if (best > second && best >= POSSIBLE) return { status: "possible", copy, matched: best };
+  return { status: "unknown", copy: null, matched: best };
+}
+
+/* ---------- field types ---------- */
+const TYPES = {
+  number: { name: "ID number", lvl: "x", c: "#ff5a72", why: "Enough on its own to misuse your identity." },
+  qr: { name: "The ID's own QR", lvl: "x", c: "#ff5a72", why: "Holds your full details, and on Aadhaar your photo too." },
+  photo: { name: "Photo", lvl: "h", c: "#ffb347", why: "Your face can be matched to other records." },
+  dob: { name: "Date of birth", lvl: "h", c: "#ffb347", why: "Used with your name to open accounts and reset passwords." },
+  address: { name: "Address", lvl: "h", c: "#ffb347", why: "Shows where you live." },
+  name: { name: "Name", lvl: "n", c: "#8fd3ff", why: "Usually needed so they know who you are." },
+  other: { name: "Other details", lvl: "n", c: "#8fd3ff", why: "Anything else printed on the card." }
+};
+const EXTREME = ["number", "qr"];
+const PURPOSES = {
+  "Hotel check-in": ["number", "qr", "dob"], "Rent / PG": ["number", "qr", "dob"],
+  "Job application": ["number", "qr", "dob", "address", "other"], "SIM card": ["qr"],
+  "College event": ["number", "qr", "dob", "address"], "Other": ["number", "qr"]
+};
+const NOTES = { "SIM card": "Mobile shops usually verify the ID number itself, so the rules leave it visible. You can still hide it.", "Other": "No rule for this purpose, so only the most sensitive parts are hidden." };
+
+/* ---------- QR: draw and read ---------- */
+function qrCells(text) {
+  try {
+    if (!window.qrcode) return null;
+    const q = qrcode(0, "H");
+    try { q.addData(text, "Alphanumeric"); } catch (e) { q.addData(text); }
+    q.make();
+    const n = q.getModuleCount(), cells = [];
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) cells.push([r, c]);
+    return { n, cells };
+  } catch (e) { return null; }
+}
+function drawQR(g, text, x, y, size) {
+  const d = qrCells(text);
+  g.fillStyle = "#fff"; g.fillRect(x, y, size, size);
+  g.fillStyle = "#000";
+  if (!d) { g.strokeRect(x + 4, y + 4, size - 8, size - 8); return; }
+  const q = size / (d.n + 8);
+  d.cells.forEach(([r, c]) => g.fillRect(x + (c + 4) * q, y + (r + 4) * q, Math.ceil(q), Math.ceil(q)));
+}
+/** Finds every QR in a picture: the whole image, then overlapping tiles, since jsQR returns one per call. */
+function findQRs(src) {
+  if (!window.jsQR) return [];
+  const W = src.width, H = src.height, found = [], regions = [[0, 0, W, H]];
+  for (const n of [2, 3]) {
+    const tw = W / n * 1.4, th = H / n * 1.4;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++)
+      regions.push([Math.max(0, Math.min(W - tw, i * W / n - tw * .15)), Math.max(0, Math.min(H - th, j * H / n - th * .15)), Math.min(tw, W), Math.min(th, H)]);
+  }
+  const tmp = document.createElement("canvas"), g = tmp.getContext("2d", { willReadFrequently: true });
+  for (const [rx, ry, rw, rh] of regions) {
+    const k = Math.min(1, 900 / Math.max(rw, rh));
+    tmp.width = Math.round(rw * k); tmp.height = Math.round(rh * k);
+    g.drawImage(src, rx, ry, rw, rh, 0, 0, tmp.width, tmp.height);
+    const r = jsQR(g.getImageData(0, 0, tmp.width, tmp.height).data, tmp.width, tmp.height, { inversionAttempts: "attemptBoth" });
+    if (!r || !r.data) continue;
+    const pts = [r.location.topLeftCorner, r.location.topRightCorner, r.location.bottomLeftCorner, r.location.bottomRightCorner];
+    const xs = pts.map(p => (rx + p.x / k) / W), ys = pts.map(p => (ry + p.y / k) / H);
+    const box = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+    if (!found.some(f => f.data === r.data && Math.abs(f.box.x - box.x) < .05 && Math.abs(f.box.y - box.y) < .05)) found.push({ data: r.data, box });
+  }
+  return found;
+}
+
+/* ---------- sample card, drawn like core/sample_id.py ---------- */
+function sampleCanvas() {
+  const PX = 8, m = v => v * PX, cv = document.createElement("canvas");
+  cv.width = m(130); cv.height = m(82);
+  const g = cv.getContext("2d"); g.textBaseline = "top";
+  g.fillStyle = "#eef3f8"; g.fillRect(0, 0, cv.width, cv.height);
+  g.fillStyle = "#274b73"; g.fillRect(0, 0, cv.width, m(14));
+  g.fillStyle = "#fff"; g.font = `700 ${m(4.6)}px Inter, sans-serif`;
+  g.fillText("DEMO COLLEGE  ·  SAMPLE STUDENT CARD", m(6), m(4));
+  g.fillStyle = "#cfd9e4"; g.fillRect(m(6), m(20), m(30), m(38));
+  g.fillStyle = "#7d90a5";
+  g.beginPath(); g.ellipse(m(21), m(33.5), m(7), m(7.5), 0, 0, 7); g.fill();
+  g.beginPath(); g.ellipse(m(21), m(58), m(13), m(14), 0, Math.PI, 2 * Math.PI); g.fill();
+  [[21, "Name", "Asha Example"], [34, "Course", "B.Tech, Year 3"], [47, "ID number", "DEMO-1234-5678"]].forEach(([y, t, v]) => {
+    g.fillStyle = "#4c5b6b"; g.font = `${m(3)}px Inter, sans-serif`; g.fillText(t, m(41), m(y));
+    g.fillStyle = "#15202b"; g.font = `700 ${m(4.6)}px Inter, sans-serif`; g.fillText(v, m(41), m(y + 4));
+  });
+  drawQR(g, "SAMPLE ID DEMO-1234-5678", m(97), m(22), m(26));
+  g.fillStyle = "#4c5b6b"; g.font = `${m(3)}px Inter, sans-serif`;
+  g.fillText("Not a real ID. Made for testing KisneDiya.", m(6), m(75));
+  g.strokeStyle = "#274b73"; g.lineWidth = 4; g.strokeRect(2, 2, cv.width - 4, cv.height - 4);
+  return cv;
+}
+const SAMPLE_BOXES = [["photo", 6, 20, 36, 58], ["name", 41, 21, 92, 31], ["other", 41, 34, 92, 44], ["number", 41, 47, 92, 57], ["qr", 97, 22, 123, 48]]
+  .map(([t, a, b, c, d]) => ({ t, x: a / 130, y: b / 82, w: (c - a) / 130, h: (d - b) / 82, auto: true }));
+
+/* ---------- drawing a copy: hide boxes, tile the code, 3 QR marks (like core/marks.py) ---------- */
+function drawCopy(cv, d, opt = {}) {
+  const src = d.src, W = Math.min(src.width, opt.maxW || 1400), H = Math.round(src.height * W / src.width);
+  cv.width = W; cv.height = H;
+  const g = cv.getContext("2d");
+  g.drawImage(src, 0, 0, W, H);
+  const hide = opt.hide || {};
+  d.boxes.forEach(b => { if (hide[b.t]) { g.fillStyle = "#000"; g.fillRect(b.x * W, b.y * H, b.w * W, b.h * H); } });
+  if (opt.outlines) {
+    [...d.boxes, ...(opt.temp ? [opt.temp] : [])].forEach(b => {
+      g.strokeStyle = TYPES[b.t].c; g.lineWidth = Math.max(3, W / 250);
+      g.strokeRect(b.x * W, b.y * H, b.w * W, b.h * H);
+      const fs = Math.max(14, W / 45); g.font = `600 ${fs}px Inter, sans-serif`; g.textBaseline = "top";
+      const label = TYPES[b.t].name, tw = g.measureText(label).width + 10;
+      g.fillStyle = TYPES[b.t].c; g.fillRect(b.x * W, Math.max(0, b.y * H - fs - 6), tw, fs + 6);
+      g.fillStyle = "#111"; g.fillText(label, b.x * W + 5, Math.max(0, b.y * H - fs - 6) + 3);
+    });
+  }
+  const copy = opt.copy; if (!copy) return;
+  const cs = W * .031, ss = cs * .5, codeText = "►" + copy.code, small = `${copy.recipient} · ${copy.purpose} · ${fmt(copy.date)}`.toUpperCase();
+  const cf = `700 ${cs}px ui-monospace, Menlo, Consolas, monospace`, sf = `700 ${ss}px Inter, sans-serif`;
+  g.textBaseline = "top";
+  g.font = cf; const cw = g.measureText(codeText).width; g.font = sf; const sw = g.measureText(small).width;
+  const sx = Math.max(cw, sw) + W * .03, sy = cs * 2.6;
+  g.fillStyle = "rgba(150,20,30,.84)"; g.strokeStyle = "rgba(255,255,255,.75)"; g.lineJoin = "round";
+  let row = 0;
+  for (let y = H * .19; y < H - H * .06; y += sy, row++) {
+    for (let x = -sx + (row % 2) * sx / 2 + W * .015; x < W; x += sx) {
+      g.font = cf; g.lineWidth = cs * .12; g.strokeText(codeText, x, y); g.fillText(codeText, x, y);
+      g.font = sf; g.lineWidth = ss * .15; g.strokeText(small, x, y + cs * 1.15); g.fillText(small, x, y + cs * 1.15);
+    }
+  }
+  const qs = Math.min(W * .115, H * .3);
+  [[21.5 / 130, 43 / 82], [78 / 130, 17 / 82], [112 / 130, 64 / 82]].forEach(([fx, fy]) =>
+    drawQR(g, "KD:" + copy.code, Math.min(fx * W, W - qs), Math.min(fy * H, H - qs), qs));
+}
+
+/* ---------- loading a photo (never uploaded: it stays in this page's memory) ---------- */
+function loadPhoto(file, maxSide) {
+  return new Promise((ok, bad) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement("canvas");
+      cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url); ok(cv);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); bad(new Error("not an image")); };
+    img.src = url;
+  });
+}
+
+/* ---------- state ---------- */
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const fmt = s => { const [y, mo, d] = s.split("-").map(Number); return new Date(y, mo - 1, d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }); };
+let S = {
+  unlocked: false, promiseSeen: false, screen: "home", stack: [], copies: [],
+  draft: null, settings: { shots: true, lock: "now", viewLock: true }, trace: "", busy: "", markType: "number", result: null, made: null
+};
+function seed() {
+  const codes = [];
+  [["Sri Sai Lodge", "Hotel check-in"], ["Green PG", "Rent / PG"], ["Quick Jobs", "Job application"]].forEach(([r, p]) => {
+    const c = newCode(codes); codes.push(c);
+    S.copies.push({ code: c, recipient: r, purpose: p, date: today(), hidden: PURPOSES[p].filter(t => SAMPLE_BOXES.some(b => b.t === t)), sample: true });
+  });
+}
+const newDraft = (src, boxes, sample) => ({ src, boxes, sample, recipient: "", purpose: "", date: today(), hide: {}, code: null, autoQR: boxes.some(b => b.t === "qr" && b.auto) && !sample });
+const present = d => Object.keys(TYPES).filter(t => d.boxes.some(b => b.t === t));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/* ---------- icons ---------- */
+const I = {
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>',
+  fp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6.5 6.5A8 8 0 0120 12v1M4 12a8 8 0 01.6-3M8 20a12 12 0 01-1-5 5 5 0 0110 0v1M12 15v1a9 9 0 002 6M17 20c.4-1.2.6-2.5.6-4"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>',
+  scan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M7 12h10"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>',
+  list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>',
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-7 8 7v9H4z"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+};
+
+/* ---------- screens ---------- */
+const app = document.getElementById("app");
+const chips = () => `<div class="chips"><span class="chip"><i></i>On this phone</span><span class="chip"><i></i>Works offline</span><span class="chip"><i></i>Encrypted</span></div>`;
+const bar = (title, back = true, right = "") => `<div class="bar">${back ? `<button class="ib" data-a="back" aria-label="Back">${I.back}</button>` : ""}<h2>${title}</h2>${right}</div>`;
+const lockBtn = `<button class="ib" data-a="lock" aria-label="Lock app">${I.lock}</button>`;
+const tabs = cur => `<nav class="tabbar">${[["home", "Home", I.home], ["copies", "My copies", I.list], ["trace", "Trace", I.search], ["security", "Security", I.shield]].map(([s, t, i]) => `<button data-go="${s}" ${cur === s ? 'aria-current="page"' : ""}>${i}${t}</button>`).join("")}</nav>`;
+const okl = t => `<div class="okline">${I.check}<span>${t}</span></div>`;
+const busy = () => S.busy ? `<div class="busy"><i></i>${S.busy}</div>` : "";
+
+const V = {
+  lock: () => `<div class="lock"><h2>KisneDiya</h2><p class="sm">Locked. Your sharing records open only for you.</p>
+    <button class="fp" data-a="unlock" aria-label="Unlock with fingerprint">${I.fp}</button>
+    <p class="sm">Touch the sensor</p><p class="sm" style="margin-top:30px">Or use your phone PIN</p></div>`,
+
+  promise: () => `${bar("Before you start", false)}<div class="body">
+    <p style="margin:0">KisneDiya handles your identity documents, so here is exactly what it does and doesn't do.</p>
+    ${[["Your ID never leaves this phone", "The app has no internet permission at all. You can check this yourself in Android Settings → Apps → KisneDiya → Permissions."],
+       ["We don't keep your ID", "The scan is held in memory only while you make a copy, then thrown away. It is never saved to your gallery."],
+       ["Only a code is remembered", "For each copy we store a 6-letter code, who you gave it to, why and when. Never your ID number."],
+       ["We never accuse anyone", "A trace tells you who a copy was given to, not who leaked it. If a code is too damaged, we say so instead of guessing."],
+       ["You're in control", "Choose what to hide on every copy. Delete any record, or everything, at any time. No account, no sign-up."]]
+      .map(([h, p]) => `<div class="box"><h3>${h}</h3><p>${p}</p></div>`).join("")}
+    <p class="sm">KisneDiya is an independent privacy tool. It is not linked to UIDAI or any government body.</p>
+    </div><div class="foot"><button class="btn" data-a="promise">I understand</button></div>`,
+
+  home: () => `${bar("Hi there", false, lockBtn)}${chips()}<div class="body">
+    <button class="big hero" data-go="scan">${I.scan}<span><b>Protect a copy</b><p>Scan an ID, hide what isn't needed, mark it for one person.</p></span></button>
+    <button class="big" data-go="trace">${I.search}<span><b>Trace a found copy</b><p>Find out who a copy was given to.</p></span></button>
+    <div class="box"><h3>${S.copies.length} protected ${S.copies.length === 1 ? "copy" : "copies"}</h3>
+      <p>${S.copies.slice(-2).reverse().map(c => `${esc(c.recipient)} · <span class="code">${c.code}</span>`).join("<br>") || "None yet."}</p></div>
+    <button class="row" data-go="promise2" style="border:0;color:inherit;text-align:left">${I.shield}<span class="t"><b>What we promise</b><span>How your data is handled</span></span></button>
+    </div>${tabs("home")}`,
+
+  scan: () => { const d = S.draft; return `${bar("Scan your ID")}<div class="body">
+    ${d ? `<canvas id="cv"></canvas>
+      <div class="box"><h3>${d.sample ? "Sample card loaded" : "Photo taken"}</h3><p>${d.sample ? "A made-up card, already marked." : d.autoQR ? "Found the ID's own QR code and marked it automatically. Next, mark the other sensitive parts." : "Next, mark the sensitive parts on your card."} The picture stays in this page's memory and is never uploaded.</p></div>`
+    : `<div class="box"><h3>Take a photo of the card</h3><p>On a phone this opens the camera. Lay the card flat, fill the frame, good light, no glare.</p></div>
+       ${busy()}
+       <p class="sm">Testing? Use a made-up ID or the sample card, never someone else's real ID.</p>`}
+    </div><div class="foot">${d ? `<button class="btn" data-go="mark">Continue</button><button class="btn alt" data-a="rescan">Take another photo</button>`
+      : `<button class="btn" data-a="capture">Take photo</button><button class="btn alt" data-a="sample">Use the sample card</button>`}</div>`; },
+
+  mark: () => { const d = S.draft, has = present(d); return `${bar("Mark sensitive parts")}<div class="body">
+    <p class="sm">Pick what it is, then drag a box over it on the card.${d.sample ? " The sample card is already marked." : ""}</p>
+    <div class="pills">${Object.entries(TYPES).map(([k, t]) => `<button class="tch" style="--c:${t.c}" data-mt="${k}" aria-pressed="${S.markType === k}">${t.name}</button>`).join("")}</div>
+    <canvas id="cv" class="cvm" aria-label="Your card. Drag to draw a box."></canvas>
+    <div class="pills"><button class="pill" data-a="undoBox" ${d.boxes.length ? "" : "disabled"}>Undo last box</button><button class="pill" data-a="clearBoxes" ${d.boxes.length ? "" : "disabled"}>Clear all</button></div>
+    ${!has.includes("number") ? `<div class="warnbox">The ID number isn't marked yet. If your card has one, mark it so it can be hidden.</div>` : ""}
+    <p class="sm">${d.boxes.length} part${d.boxes.length === 1 ? "" : "s"} marked: ${has.map(t => TYPES[t].name).join(", ") || "none"}.</p>
+    </div><div class="foot"><button class="btn" data-go="recip">Continue</button></div>`; },
+
+  recip: () => { const d = S.draft; return `${bar("Who is this copy for?")}<div class="body">
+    <div><label class="l" for="r">Given to</label><input type="text" id="r" value="${esc(d.recipient)}" placeholder="e.g. Sri Sai Lodge, Bengaluru" autocomplete="off"></div>
+    <div><label class="l">Purpose</label><div class="pills">${Object.keys(PURPOSES).map(p => `<button class="pill" data-pur="${p}" aria-pressed="${d.purpose === p}">${p}</button>`).join("")}</div></div>
+    <div><label class="l" for="dt">Date</label><input type="date" id="dt" value="${d.date}"></div>
+    <p class="sm">This is printed on the copy and saved in your encrypted log, so you can tell copies apart later.</p>
+    </div><div class="foot"><button class="btn" data-a="toHide" ${d.recipient.trim() && d.purpose ? "" : "disabled"}>Next: choose what to hide</button></div>`; },
+
+  hide: () => { const d = S.draft, has = present(d); return `${bar("What should they see?")}<div class="body">
+    <canvas id="cv"></canvas>
+    <p class="sm">Suggested for <b style="color:var(--aw)">${esc(d.purpose)}</b> by fixed on-device rules. ${NOTES[d.purpose] || ""}</p>
+    ${has.length ? has.map(k => { const f = TYPES[k]; return `<div class="row"><span class="t"><b>${f.name} <span class="lvl ${f.lvl}">${{ x: "Extremely sensitive", h: "Sensitive", n: "Normal" }[f.lvl]}</span></b><span>${f.why}</span></span>
+      <button class="sw" role="switch" aria-checked="${!!d.hide[k]}" aria-label="Hide ${f.name}" data-hide="${k}"></button></div>`; }).join("")
+      : `<div class="warnbox">Nothing is marked, so nothing can be hidden. Go back and mark the sensitive parts.</div>`}
+    <p class="sm">Switched on = hidden under a solid black box. We never blur, because blur can be undone.</p>
+    </div><div class="foot"><button class="btn" data-a="toReview">Preview the copy</button></div>`; },
+
+  review: () => { const d = S.draft, has = present(d), shown = has.filter(k => !d.hide[k]), hid = has.filter(k => d.hide[k]);
+    const risky = EXTREME.filter(k => has.includes(k) && !d.hide[k]);
+    return `${bar("Check before sharing")}<div class="body">
+    <canvas id="cv"></canvas>
+    ${risky.length ? `<div class="warnbox"><b>${risky.map(k => TYPES[k].name).join(" and ")} will be visible.</b> Only share this if the receiver truly needs it.</div>` : ""}
+    <div class="box"><h3>Hidden for good</h3><p>${hid.map(k => TYPES[k].name).join(", ") || "Nothing"}</p></div>
+    <div class="box"><h3>Left visible</h3><p>${shown.map(k => TYPES[k].name).join(", ") || "Only unmarked parts of the card"}</p></div>
+    <div class="box"><h3>Marked for</h3><p>${esc(d.recipient)} · ${esc(d.purpose)} · ${fmt(d.date)}<br>Code <span class="code" style="color:var(--aw)">${d.code}</span>, printed across the whole card plus 3 QR marks.</p></div>
+    </div><div class="foot"><button class="btn" data-a="make">Make protected copy</button></div>`; },
+
+  done: () => { const m = S.made; return `${bar("Copy ready", false)}<div class="body">
+    <img class="shot" src="${m.url}" alt="Protected copy for ${esc(m.copy.recipient)}">
+    <p class="sm">Long-press the picture to save or share it, where your browser allows. Then try Trace on it.</p>
+    ${okl(`Saved to your log as <span class="code">${m.copy.code}</span>`)}
+    ${okl("Original photo erased from memory")}
+    ${okl("The picture is newly drawn: hidden parts can't be uncovered, and no location or camera details are kept")}
+    </div><div class="foot"><button class="btn" data-a="trythis">Trace this copy now</button><button class="btn alt" data-a="home">Done</button></div>`; },
+
+  copies: () => `${bar("My copies", false, lockBtn)}<div class="body">
+    ${S.copies.length ? S.copies.slice().reverse().map(c => `<button class="row" data-copy="${c.code}" style="border:0;color:inherit;text-align:left"><span class="t"><b>${esc(c.recipient)}</b><span>${esc(c.purpose)} · ${fmt(c.date)}</span></span><span class="code">${c.code}</span></button>`).join("")
+      : `<div class="box"><h3>No copies</h3><p>Protected copies you make will be listed here.</p></div>`}
+    ${S.copies.some(c => c.sample) ? `<p class="sm">The first entries are sample data for the demo.</p>` : ""}
+    </div>${tabs("copies")}`,
+
+  copy: () => { const c = S.copies.find(x => x.code === S.cur); if (!c) return V.copies();
+    return `${bar(esc(c.recipient))}<div class="body">
+    <div class="box"><h3>Code <span class="code">${c.code}</span></h3><p>${esc(c.purpose)} · ${fmt(c.date)}<br>Hidden: ${c.hidden.map(k => TYPES[k].name).join(", ") || "nothing"}</p></div>
+    <p class="sm">Your ID photo is never stored, so the copy itself can't be shown again. Only this record is kept.</p>
+    </div><div class="foot"><button class="btn alt" data-a="del">Delete this record</button></div>`; },
+
+  trace: () => `${bar("Trace a found copy", false, lockBtn)}<div class="body">
+    <div class="box"><h3>Take a photo of the found copy</h3><p>A printout, a photocopy or a screen showing it. The app reads the KisneDiya QR marks on it. Several marks are checked before deciding.</p></div>
+    <button class="btn" data-a="tracePhoto">Take photo of the copy</button>
+    ${busy()}
+    <div><label class="l" for="typed">No QR readable? Type the printed code, ? for unreadable letters</label><input type="text" id="typed" value="${esc(S.trace)}" placeholder="e.g. K7?4M?" maxlength="9" autocomplete="off" class="code"></div>
+    </div><div class="foot"><button class="btn alt" data-a="trace">Trace typed code</button></div>${tabs("trace")}`,
+
+  result: () => { const list = S.result.items;
+    const one = r => { const rd = r.reading;
+      const dots = `<div class="dots" aria-label="Characters read">${[...rd].map((ch, i) => `<span class="${ch === "?" ? "q" : (r.copy && r.copy.code[i] === ch ? "m" : "")}">${ch}</span>`).join("")}</div>`;
+      if (r.status === "identified") return `<div class="res ok"><span class="k">Identified</span><h3>Given to ${esc(r.copy.recipient)}</h3><p style="margin:0">${esc(r.copy.purpose)} · ${fmt(r.copy.date)}</p>${dots}<p class="sm">${r.matched} of 6 characters match, well ahead of every other copy.</p></div>`;
+      if (r.status === "possible") return `<div class="res mb"><span class="k">Possible match, not confirmed</span><h3>Maybe ${esc(r.copy.recipient)}</h3>${dots}<p class="sm">Only ${r.matched} of 6 characters match. Check another mark on the same copy to confirm.</p></div>`;
+      return `<div class="res no"><span class="k">Cannot identify</span><h3>We won't guess</h3>${dots}<p class="sm">Too little of the code is readable, or this copy wasn't made on this phone.</p></div>`; };
+    return `${bar("Trace result")}<div class="body">
+    ${S.result.from ? `<p class="sm">${S.result.from}</p>` : ""}
+    ${list.map(one).join("")}
+    ${list.some(r => r.status !== "unknown") ? `<div class="box"><h3>What this means</h3><p>This copy was issued to them. It does not prove they leaked it: it may have been lost, stolen or passed on by someone else.</p></div>` : ""}
+    </div><div class="foot"><button class="btn alt" data-a="back">Trace another</button></div>`; },
+
+  security: () => `${bar("Security", false, lockBtn)}<div class="body">
+    ${[["Fingerprint or PIN lock", "On", "Opens only for you. Locks again " + { now: "as soon as you leave", "30": "after 30 seconds away", "60": "after 1 minute away" }[S.settings.lock] + "."],
+       ["Screenshots blocked", S.settings.shots ? "On" : "Off", "Screenshots, screen recording and the recent-apps preview show a blank screen."],
+       ["Encrypted log", "On", "AES-256 database. The key lives in the phone's secure hardware (Android Keystore) and can't be copied out."],
+       ["No internet permission", "On", "The app cannot send anything anywhere, even if it wanted to."],
+       ["Originals never stored", "On", "The scan is erased from memory after each copy. Nothing goes to your gallery."],
+       ["No cloud backup", "On", "Records are left out of Google backup, so they stay on this phone."]]
+      .map(([t, s, p]) => `<div class="row"><span class="t"><b>${t}</b><span>${p}</span></span><span class="lvl ${s === "On" ? "n" : "x"}" style="${s === "On" ? "color:var(--ok)" : ""}">${s}</span></div>`).join("")}
+    <button class="row" data-go="settings" style="border:0;color:inherit;text-align:left">${I.gear}<span class="t"><b>Settings</b><span>Lock timing, screenshots, delete everything</span></span></button>
+    </div>${tabs("security")}`,
+
+  settings: () => `${bar("Settings")}<div class="body">
+    <div class="row"><span class="t"><b>Block screenshots</b><span>Recommended. Stops other apps seeing your IDs.</span></span><button class="sw" role="switch" aria-checked="${S.settings.shots}" data-set="shots" aria-label="Block screenshots"></button></div>
+    <div class="row"><span class="t"><b>Ask for fingerprint to open My copies</b><span>Extra check before showing records.</span></span><button class="sw" role="switch" aria-checked="${S.settings.viewLock}" data-set="viewLock" aria-label="Fingerprint for My copies"></button></div>
+    <div><label class="l" for="lk">Lock the app</label><select id="lk">${[["now", "As soon as I leave it"], ["30", "After 30 seconds"], ["60", "After 1 minute"]].map(([v, t]) => `<option value="${v}" ${S.settings.lock === v ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+    <button class="btn alt" data-go="promise2">Read our promise again</button>
+    <button class="btn" data-a="wipe" style="background:#5a1520">Delete everything</button>
+    </div>`
+};
+V.promise2 = () => V.promise().replace("I understand", "Back").replace('data-a="promise"', 'data-a="back"');
+
+/* ---------- rendering ---------- */
+let sheet = null, toastT, temp = null;
+function paint() {
+  const cv = document.getElementById("cv"), d = S.draft; if (!cv || !d) return;
+  const s = S.screen;
+  if (s === "scan") drawCopy(cv, d, { outlines: true, maxW: 900 });
+  else if (s === "mark") drawCopy(cv, d, { outlines: true, temp, maxW: 900 });
+  else if (s === "hide") drawCopy(cv, d, { hide: d.hide, maxW: 900 });
+  else if (s === "review") drawCopy(cv, d, { hide: d.hide, copy: d, maxW: 900 });
+}
+function render() {
+  const s = !S.unlocked ? "lock" : !S.promiseSeen ? "promise" : S.screen;
+  app.innerHTML = V[s]() + (sheet ? `<div class="sheet" role="dialog" aria-modal="true"><div>${sheet}</div></div>` : "");
+  paint();
+  snap();
+}
+function snap() { window.claude?.hot?.snapshot?.(() => ({ ...S, draft: null, made: null, busy: "", screen: ["scan", "mark", "recip", "hide", "review", "done"].includes(S.screen) ? "home" : S.screen, stack: [] })); }
+function go(s) { S.stack.push(S.screen); S.screen = s; sheet = null; render(); app.querySelector(".body")?.scrollTo(0, 0); }
+function back() { S.screen = S.stack.pop() || "home"; sheet = null; render(); }
+function toast(t) { clearTimeout(toastT); app.querySelector(".toast")?.remove(); app.insertAdjacentHTML("beforeend", `<div class="toast" role="status">${t}</div>`); toastT = setTimeout(() => app.querySelector(".toast")?.remove(), 3600); }
+function ask(title, text, yes, no, onYes) {
+  sheet = `<h3>${title}</h3><p>${text}</p><button class="btn" data-a="sheetNo">${no}</button><button class="btn alt" data-a="sheetYes">${yes}</button>`;
+  ask.cb = onYes; render();
+}
+const wait = () => new Promise(r => setTimeout(r, 30));
+
+const capIn = document.getElementById("capFile"), trIn = document.getElementById("traceFile");
+capIn.addEventListener("change", async () => {
+  const f = capIn.files[0]; capIn.value = ""; if (!f) return;
+  S.busy = "Reading the photo on this phone…"; render(); await wait();
+  try {
+    const src = await loadPhoto(f, 1600);
+    const qrs = findQRs(src).filter(q => !q.data.startsWith("KD:"));
+    const pad = .015, boxes = qrs.map(q => ({ t: "qr", x: Math.max(0, q.box.x - pad), y: Math.max(0, q.box.y - pad), w: q.box.w + 2 * pad, h: q.box.h + 2 * pad, auto: true }));
+    S.draft = newDraft(src, boxes, false);
+  } catch (e) { toast("That file couldn't be opened as a photo. Try a JPG or PNG."); }
+  S.busy = ""; render();
+});
+trIn.addEventListener("change", async () => {
+  const f = trIn.files[0]; trIn.value = ""; if (!f) return;
+  S.busy = "Looking for KisneDiya marks…"; render(); await wait();
+  try { traceImage(await loadPhoto(f, 2000), "From your photo"); }
+  catch (e) { S.busy = ""; render(); toast("That file couldn't be opened as a photo. Try a JPG or PNG."); }
+});
+function traceImage(src, label) {
+  const marks = findQRs(src).filter(q => q.data.startsWith("KD:")).map(q => cleanReading(q.data)).filter(Boolean);
+  S.busy = "";
+  if (!marks.length) { render(); toast("No KisneDiya QR mark could be read. Try a sharper photo, or type the printed code."); return; }
+  const readings = [...new Set(marks)];   // a QR reads fully or not at all: different codes mean different copies, never vote
+  S.result = { from: `${label}: read ${marks.length} QR mark${marks.length > 1 ? "s" : ""}${readings.length > 1 ? `, showing ${readings.length} different copies` : ""}.`, items: readings.map(r => ({ ...match(r, S.copies), reading: r })) };
+  go("result");
+}
+
+const A = {
+  back, lock: () => { S.unlocked = false; S.draft = null; render(); },
+  unlock: () => { const b = app.querySelector(".fp"); b.classList.add("scan"); setTimeout(() => { S.unlocked = true; render(); }, 650); },
+  promise: () => { S.promiseSeen = true; render(); },
+  capture: () => capIn.click(),
+  sample: () => { S.draft = newDraft(sampleCanvas(), SAMPLE_BOXES.map(b => ({ ...b })), true); render(); },
+  rescan: () => { S.draft = null; render(); },
+  undoBox: () => { S.draft.boxes.pop(); render(); },
+  clearBoxes: () => { S.draft.boxes = []; render(); },
+  toHide: () => { const d = S.draft; d.hide = Object.fromEntries(PURPOSES[d.purpose].map(k => [k, true])); go("hide"); },
+  toReview: () => { S.draft.code = newCode(S.copies.map(c => c.code)); go("review"); },
+  make: () => {
+    const d = S.draft, has = present(d);
+    const copy = { code: d.code, recipient: d.recipient.trim(), purpose: d.purpose, date: d.date, hidden: has.filter(k => d.hide[k]) };
+    const cv = document.createElement("canvas"); drawCopy(cv, d, { hide: d.hide, copy, maxW: 1400 });
+    S.copies.push(copy);
+    S.made = { copy, url: cv.toDataURL("image/png"), canvas: cv };
+    S.draft = null; S.stack = ["home"]; S.screen = "done"; render();
+  },
+  trythis: () => { const m = S.made; S.busy = ""; S.stack = ["home"]; S.screen = "trace"; render(); setTimeout(() => traceImage(m.canvas, "From the copy you just made"), 30); },
+  home: () => { S.made = null; S.stack = []; S.screen = "home"; render(); },
+  del: () => ask("Delete this record?", "You won't be able to trace this copy any more. The copy you already gave away is not affected.", "Delete", "Keep it", () => { S.copies = S.copies.filter(c => c.code !== S.cur); back(); toast("Record deleted"); }),
+  wipe: () => ask("Delete everything?", "All records and the encryption key are destroyed. This can't be undone, and no copy you've shared can be traced afterwards.", "Delete everything", "Cancel", () => { S.copies = []; S.stack = []; S.screen = "home"; sheet = null; render(); toast("Everything deleted"); }),
+  sheetNo: () => { sheet = null; render(); },
+  sheetYes: () => { sheet = null; ask.cb && ask.cb(); },
+  tracePhoto: () => trIn.click(),
+  trace: () => {
+    const r = cleanReading(S.trace || "");
+    if (!r) { toast("Need exactly 6 places. Use ? for unreadable ones."); return; }
+    S.result = { from: "From the code you typed.", items: [{ ...match(r, S.copies), reading: r }] }; go("result");
+  }
+};
+
+app.addEventListener("click", e => {
+  const t = e.target.closest("button"); if (!t || t.disabled) return;
+  if (t.dataset.a) A[t.dataset.a]();
+  else if (t.dataset.go) {
+    if (t.dataset.go === "mark" && !S.draft) return;
+    if (t.closest(".tabbar")) { S.stack = []; S.screen = t.dataset.go; sheet = null; render(); } else go(t.dataset.go);
+  }
+  else if (t.dataset.copy) { S.cur = t.dataset.copy; go("copy"); }
+  else if (t.dataset.pur) { S.draft.purpose = t.dataset.pur; render(); }
+  else if (t.dataset.mt) { S.markType = t.dataset.mt; render(); }
+  else if (t.dataset.set) { S.settings[t.dataset.set] = !S.settings[t.dataset.set]; render(); }
+  else if (t.dataset.hide) {
+    const k = t.dataset.hide, d = S.draft;
+    if (d.hide[k] && EXTREME.includes(k)) {
+      ask(k === "number" ? "Show your ID number?" : "Show the ID's own QR?", `${TYPES[k].why} Most places don't need it. If this one does, ask whether they could check the original card instead of keeping a copy.`, "Show it anyway", "Keep it hidden", () => { d.hide[k] = false; render(); });
+    } else { d.hide[k] = !d.hide[k]; render(); }
+  }
+});
+app.addEventListener("input", e => {
+  const id = e.target.id;
+  if (id === "r") { S.draft.recipient = e.target.value; const b = app.querySelector('[data-a="toHide"]'); if (b) b.disabled = !(S.draft.recipient.trim() && S.draft.purpose); }
+  if (id === "dt") S.draft.date = e.target.value || today();
+  if (id === "typed") S.trace = e.target.value;
+  if (id === "lk") S.settings.lock = e.target.value;
+  snap();
+});
+
+/* drag to draw a box on the mark screen */
+let start = null;
+const pos = (e, cv) => { const r = cv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+app.addEventListener("pointerdown", e => {
+  const cv = e.target.closest(".cvm"); if (!cv) return;
+  e.preventDefault(); cv.setPointerCapture(e.pointerId); start = pos(e, cv);
+});
+app.addEventListener("pointermove", e => {
+  const cv = e.target.closest(".cvm"); if (!cv || !start) return;
+  const [x, y] = pos(e, cv);
+  temp = { t: S.markType, x: Math.min(x, start[0]), y: Math.min(y, start[1]), w: Math.abs(x - start[0]), h: Math.abs(y - start[1]) };
+  paint();
+});
+const endDrag = () => {
+  if (!start) return; start = null;
+  if (temp && temp.w > .02 && temp.h > .02) S.draft.boxes.push(temp);
+  temp = null; render();
+};
+app.addEventListener("pointerup", endDrag);
+app.addEventListener("pointercancel", () => { start = null; temp = null; paint(); });
+
+/* ---------- criteria panel ---------- */
+const CRIT = [
+  ["1. How we reassure people", [
+    ["A plain-language promise before first use: what we do and never do", "promise2"],
+    ["Live badges on every main screen: on this phone, offline, encrypted", "home"],
+    ["A preview of exactly what the receiver will see, before anything is shared", "review"],
+    ["Honest results: identified, possible, or \"we won't guess\"", "trace"],
+    ["Never accuses: \"given to\", not \"leaked by\"", "trace"],
+    ["Delete one record or everything, any time, no account", "settings"]]],
+  ["2. How the app stays secure", [
+    ["Fingerprint or PIN lock, and it locks again when you leave", "lock"],
+    ["Screenshots, screen recording and recent-apps preview blocked", "security"],
+    ["Encrypted log, key kept in the phone's secure hardware", "security"],
+    ["No internet permission, no cloud backup", "security"],
+    ["Records deleted with confirmation; wipe destroys the key", "settings"]]],
+  ["3. How we protect extremely sensitive data", [
+    ["Each part labelled by risk; ID number and the ID's QR are hidden by default", "hide"],
+    ["Showing them needs a second, explained confirmation", "hide"],
+    ["Hidden parts are solid black, never blur, and the image is newly drawn", "review"],
+    ["The photo stays in memory and is erased; only the code is stored", "done"],
+    ["The code on the copy reveals nothing by itself", "copies"]]]
+];
+function demoDraft() {
+  const d = newDraft(sampleCanvas(), SAMPLE_BOXES.map(b => ({ ...b })), true);
+  d.recipient = "City Hostel"; d.purpose = "Rent / PG"; d.hide = Object.fromEntries(PURPOSES[d.purpose].map(k => [k, true]));
+  d.code = newCode(S.copies.map(c => c.code)); return d;
+}
+function demo(screen) {
+  S.unlocked = screen !== "lock"; S.promiseSeen = true; sheet = null; S.busy = "";
+  if (["hide", "review", "done"].includes(screen)) {
+    if (!S.draft || !S.draft.purpose) S.draft = demoDraft();
+    if (!S.draft.code) S.draft.code = newCode(S.copies.map(c => c.code));
+    if (screen === "done") { A.make(); return; }
+  }
+  S.stack = ["home"]; S.screen = screen === "lock" ? "home" : screen; render();
+  if (innerWidth <= 900) document.querySelector(".phone").scrollIntoView({ behavior: "smooth" });
+}
+document.getElementById("crit").innerHTML = CRIT.map(([h, items]) => `<section><h2>${h}</h2><ul>${items.map(([t, s]) => `<li><span>${t}</span><button data-demo="${s}">Show</button></li>`).join("")}</ul></section>`).join("");
+document.getElementById("crit").addEventListener("click", e => { const b = e.target.closest("[data-demo]"); if (b) demo(b.dataset.demo); });
+
+function start0(saved) {
+  if (saved && saved.copies) {
+    S = { ...S, ...saved, draft: null, made: null, busy: "" }; sheet = null;
+    S.copies.forEach(c => c.hidden = (c.hidden || []).filter(k => TYPES[k]));
+    if (!S.result || !S.result.items) { S.result = null; if (S.screen === "result") S.screen = "home"; }
+    if (!V[S.screen]) S.screen = "home";
+  } else seed();
+  render();
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(d => start0(d && d.copies ? d : null)) : start0(null);
+}
+</script>
+</body>
+</html>
