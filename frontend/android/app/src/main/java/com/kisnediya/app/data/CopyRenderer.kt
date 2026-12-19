@@ -10,8 +10,8 @@ import com.kisnediya.app.domain.IdField
 import com.kisnediya.app.domain.pretty
 import java.time.LocalDate
 
-/** Where each field sits on the scan, as fractions of width/height (0..1). Comes from field detection. */
-typealias FieldBoxes = Map<IdField, RectF>
+/** Where each field sits on the scan, as fractions of width/height (0..1). A field can appear more than once. */
+typealias FieldBoxes = Map<IdField, List<RectF>>
 
 data class Mark(val code: String, val recipient: String, val purpose: String, val date: LocalDate)
 
@@ -23,16 +23,16 @@ data class Mark(val code: String, val recipient: String, val purpose: String, va
  * Three QR marks with the same code are added on top (QrMarks), like marks.py.
  */
 object CopyRenderer {
-    fun render(scan: Bitmap, boxes: FieldBoxes, hidden: Set<IdField>, mark: Mark?): Bitmap {
+    /** extra = boxes the user drew by hand; they are always hidden. */
+    fun render(scan: Bitmap, boxes: FieldBoxes, hidden: Set<IdField>, mark: Mark?, extra: List<RectF> = emptyList()): Bitmap {
         val out = scan.copy(Bitmap.Config.ARGB_8888, true)
         val canvas = Canvas(out)
         val w = out.width.toFloat()
         val h = out.height.toFloat()
 
         val black = Paint().apply { color = Color.BLACK; style = Paint.Style.FILL }
-        hidden.forEach { f ->
-            boxes[f]?.let { r -> canvas.drawRect(r.left * w, r.top * h, r.right * w, r.bottom * h, black) }
-        }
+        val covered = hidden.flatMap { boxes[it].orEmpty() } + extra
+        covered.forEach { r -> canvas.drawRect(r.left * w, r.top * h, r.right * w, r.bottom * h, black) }
         if (mark == null) return out
 
         val codeSize = w * 0.031f            // about 4 mm on a 130 mm card

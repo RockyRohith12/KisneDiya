@@ -5,6 +5,7 @@ import android.app.DatePickerDialog
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Matrix
+import android.graphics.RectF
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
@@ -14,13 +15,22 @@ import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -73,9 +83,8 @@ fun ScanScreen(vm: KisneViewModel, onBack: () -> Unit, onNext: () -> Unit) {
                 val upright = if (turn == 0f) raw
                 else Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, Matrix().apply { postRotate(turn) }, true)
                     .also { raw.recycle() }
-                // BACKEND: crop to the card edges (OpenCV) and run field detection (ML Kit + rules).
-                // Until then we assume the card fills the frame like the sample card.
-                vm.startDraft(upright, SampleCard.boxes)
+                // On-device AI suggests what to hide; the user can change everything.
+                vm.startScan(upright)
             }
             override fun onError(e: ImageCaptureException) { error = "Couldn't take the photo. Try again." }
         })
@@ -86,7 +95,7 @@ fun ScanScreen(vm: KisneViewModel, onBack: () -> Unit, onNext: () -> Unit) {
         onBack = { vm.discardDraft(); onBack() },
         footer = {
             if (draft != null) {
-                PrimaryButton("Continue", onClick = onNext)
+                PrimaryButton(if (draft.detecting) "Finding sensitive details..." else "Continue", enabled = !draft.detecting, onClick = onNext)
                 SecondaryButton("Scan again") { vm.discardDraft() }
             } else {
                 PrimaryButton("Capture", enabled = hasCamera) { takePhoto() }
@@ -97,7 +106,8 @@ fun ScanScreen(vm: KisneViewModel, onBack: () -> Unit, onNext: () -> Unit) {
         when {
             draft != null -> {
                 CardImage(draft.scan)
-                InfoCard("ID found", "Read on this phone only. The scan stays in memory and is erased when you finish or leave.")
+                if (draft.detecting) InfoCard("Looking for sensitive details", "On-device AI is finding ID numbers, dates of birth, QR codes and the photo. Nothing leaves this phone.")
+                else InfoCard("Scan ready", "Found: ${draft.boxes.keys.joinToString(", ") { it.label }.ifEmpty { "nothing automatically. You can cover parts by hand on the next screens." }}. The scan stays in memory and is erased when you finish or leave.")
             }
             !hasCamera -> {
                 InfoCard("Camera needed", "KisneDiya uses the camera only to scan IDs and found copies. Photos never go to your gallery.")
@@ -168,20 +178,30 @@ fun RecipientScreen(vm: KisneViewModel, onBack: () -> Unit, onNext: () -> Unit) 
 @Composable
 fun HideFieldsScreen(vm: KisneViewModel, onBack: () -> Unit, onNext: () -> Unit) {
     val draft = vm.draft ?: return
-    val preview = remember(draft.hidden) { vm.preview(withMark = false) }
+    val preview = remember(draft.hidden, draft.extra, draft.boxes) { vm.preview(withMark = false) }
     var confirmShow by remember { mutableStateOf<IdField?>(null) }
+    val foundFields = IdField.entries.filter { !draft.boxes[it].isNullOrEmpty() }
+    val missing = IdField.entries.filter { it.sensitivity == Sensitivity.EXTREME && it !in foundFields }
 
     Screen(
         title = "What should they see?",
         onBack = onBack,
         footer = { PrimaryButton("Preview the copy") { vm.prepareReview(); onNext() } },
     ) {
-        CardImage(preview)
+        if (preview != null) BoxDrawer(preview, draft.extra, onAdd = vm::addBox, onRemove = vm::removeBox)
+        Text(
+            "Drag on the picture to cover anything else. Tap a box you drew to remove it." +
+                if (draft.extra.isNotEmpty()) " You have covered ${draft.extra.size} extra area(s)." else "",
+            color = Muted, fontSize = 13.sp,
+        )
+        if (missing.isNotEmpty()) WarningCard(
+            "Not found automatically: ${missing.joinToString(", ") { it.label }}. If they are on this card, drag a box over them.",
+        )
         Text(
             "Suggested for ${draft.purpose} by fixed on-device rules. ${draft.purpose?.let { PurposeRules.notes[it] }.orEmpty()}",
             color = Muted, fontSize = 13.sp,
         )
-        IdField.entries.forEach { f ->
+        foundFields.forEach { f ->
             SwitchRow(
                 title = f.label, body = f.why, checked = f in draft.hidden,
                 tag = { SensitivityTag(f.sensitivity) },
@@ -205,12 +225,69 @@ fun HideFieldsScreen(vm: KisneViewModel, onBack: () -> Unit, onNext: () -> Unit)
     }
 }
 
+/** Shows the copy; drag to add a black box, tap a hand-drawn box to remove it. Positions are fractions (0..1). */
+@Composable
+private fun BoxDrawer(bitmap: Bitmap, extra: List<RectF>, onAdd: (RectF) -> Unit, onRemove: (Int) -> Unit) {
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    var start by remember { mutableStateOf<Offset?>(null) }
+    var end by remember { mutableStateOf<Offset?>(null) }
+    val boxes by rememberUpdatedState(extra)
+    val add by rememberUpdatedState(onAdd)
+    val remove by rememberUpdatedState(onRemove)
+
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .aspectRatio(bitmap.width.toFloat() / bitmap.height)
+            .clip(RoundedCornerShape(10.dp))
+            .onSizeChanged { size = it }
+            .pointerInput(Unit) {
+                detectTapGestures { p ->
+                    if (size.width == 0) return@detectTapGestures
+                    val i = boxes.indexOfLast { it.contains(p.x / size.width, p.y / size.height) }
+                    if (i >= 0) remove(i)
+                }
+            }
+            .pointerInput(Unit) {
+                detectDragGestures(
+                    onDragStart = { start = it; end = it },
+                    onDragEnd = {
+                        val s = start; val e = end
+                        if (s != null && e != null && size.width > 0) {
+                            val r = RectF(
+                                minOf(s.x, e.x) / size.width, minOf(s.y, e.y) / size.height,
+                                maxOf(s.x, e.x) / size.width, maxOf(s.y, e.y) / size.height,
+                            )
+                            r.intersect(0f, 0f, 1f, 1f)
+                            if (r.width() > 0.02f && r.height() > 0.02f) add(r)
+                        }
+                        start = null; end = null
+                    },
+                    onDragCancel = { start = null; end = null },
+                ) { change, drag ->
+                    change.consume()
+                    end = (end ?: change.position) + drag
+                }
+            },
+    ) {
+        Image(bitmap.asImageBitmap(), "Preview of the copy", Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+        Canvas(Modifier.fillMaxSize()) {
+            val s = start; val e = end
+            if (s != null && e != null) drawRect(
+                Color(0x99D23B3B),
+                topLeft = Offset(minOf(s.x, e.x), minOf(s.y, e.y)),
+                size = Size(kotlin.math.abs(e.x - s.x), kotlin.math.abs(e.y - s.y)),
+            )
+        }
+    }
+}
+
 // ---------------------------------------------------------------- 4. Review (criterion 1: see before you share)
 @Composable
 fun ReviewScreen(vm: KisneViewModel, onBack: () -> Unit, onMade: () -> Unit) {
     val draft = vm.draft ?: return
     val preview = remember(draft) { vm.preview(withMark = true) }
-    val shown = IdField.entries.filter { it !in draft.hidden }
+    val shown = IdField.entries.filter { !draft.boxes[it].isNullOrEmpty() && it !in draft.hidden }
     val risky = shown.filter { it.sensitivity == Sensitivity.EXTREME }
 
     Screen(
@@ -221,7 +298,9 @@ fun ReviewScreen(vm: KisneViewModel, onBack: () -> Unit, onMade: () -> Unit) {
         CardImage(preview)
         if (risky.isNotEmpty()) WarningCard("${risky.joinToString(" and ") { it.label }} will be visible. Only share this if the receiver truly needs it.")
         InfoCard("This copy shows", shown.joinToString(", ") { it.label }.ifEmpty { "Nothing but the marks" })
-        InfoCard("Hidden for good", draft.hidden.joinToString(", ") { it.label }.ifEmpty { "Nothing" })
+        val hiddenNow = IdField.entries.filter { !draft.boxes[it].isNullOrEmpty() && it in draft.hidden }.map { it.label } +
+            if (draft.extra.isNotEmpty()) listOf("${draft.extra.size} area(s) you covered") else emptyList()
+        InfoCard("Hidden for good", hiddenNow.joinToString(", ").ifEmpty { "Nothing" })
         InfoCard(
             "Marked for",
             "${draft.docType} · ${draft.recipient.trim()} · ${draft.purpose} · ${draft.date.pretty()}\nCode ${draft.code}, printed across the whole card plus 3 QR marks.",

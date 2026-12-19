@@ -26,7 +26,7 @@ object SampleCard {
 
     /** Field positions as fractions; stands in for real field detection on the sample card. */
     val boxes: FieldBoxes = mmBoxes.mapValues { (_, r) ->
-        RectF(r.left / W_MM, r.top / H_MM, r.right / W_MM, r.bottom / H_MM)
+        listOf(RectF(r.left / W_MM, r.top / H_MM, r.right / W_MM, r.bottom / H_MM))
     }
 
     fun draw(pxPerMm: Float = 8f): Bitmap {

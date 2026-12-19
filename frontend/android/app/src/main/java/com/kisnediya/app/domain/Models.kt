@@ -14,6 +14,7 @@ enum class IdField(val label: String, val sensitivity: Sensitivity, val why: Str
     PHOTO("Photo", Sensitivity.HIGH, "Your face can be matched to other records."),
     NAME("Name", Sensitivity.NORMAL, "Usually needed so they know who you are."),
     DETAILS("Course / details", Sensitivity.NORMAL, "Rarely needed."),
+    DOB("Date of birth", Sensitivity.HIGH, "With your name, it is often enough to pass identity checks."),
     NUMBER("ID number", Sensitivity.EXTREME, "Enough on its own to misuse your identity."),
     ID_QR("The ID's own QR", Sensitivity.EXTREME, "Holds your full details, and on Aadhaar your photo too."),
 }
@@ -43,12 +44,12 @@ object DocTypes {
 /** Fixed, predictable rules. A local model may map free text to one of these keys; it never decides alone. */
 object PurposeRules {
     val hideFor: Map<String, Set<IdField>> = linkedMapOf(
-        "Hotel check-in" to setOf(IdField.NUMBER, IdField.ID_QR),
-        "Rent / PG" to setOf(IdField.NUMBER, IdField.ID_QR),
+        "Hotel check-in" to setOf(IdField.NUMBER, IdField.ID_QR, IdField.DOB),
+        "Rent / PG" to setOf(IdField.NUMBER, IdField.ID_QR, IdField.DOB),
         "Job application" to setOf(IdField.NUMBER, IdField.ID_QR, IdField.DETAILS),
         "SIM card" to setOf(IdField.ID_QR),
-        "College event" to setOf(IdField.NUMBER, IdField.ID_QR),
-        "Other" to setOf(IdField.NUMBER, IdField.ID_QR),
+        "College event" to setOf(IdField.NUMBER, IdField.ID_QR, IdField.DOB),
+        "Other" to setOf(IdField.NUMBER, IdField.ID_QR, IdField.DOB),
     )
     val notes: Map<String, String> = mapOf(
         "SIM card" to "Mobile shops usually verify the ID number itself, so the rules leave it visible. You can still hide it.",

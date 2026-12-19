@@ -3,6 +3,7 @@ package com.kisnediya.app.ui
 import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.RectF
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -10,6 +11,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kisnediya.app.data.CopyRenderer
 import com.kisnediya.app.data.CopyRepository
+import com.kisnediya.app.data.FieldDetector
 import com.kisnediya.app.data.FieldBoxes
 import com.kisnediya.app.data.LogIntegrity
 import com.kisnediya.app.data.SecureCopyRepository
@@ -34,6 +36,8 @@ data class Draft(
     val hidden: Set<IdField> = emptySet(),
     val code: String? = null,
     val docType: String = "Student ID",
+    val extra: List<RectF> = emptyList(),      // boxes the user drew; always hidden
+    val detecting: Boolean = false,
 )
 
 data class Settings(
@@ -70,6 +74,26 @@ class KisneViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- making a copy ----------
     fun startDraft(scan: Bitmap, boxes: FieldBoxes) { discardDraft(); draft = Draft(scan, boxes) }
+
+    /** A real photo: shrink it, then let on-device AI suggest what to hide. */
+    fun startScan(photo: Bitmap) {
+        discardDraft()
+        val longest = maxOf(photo.width, photo.height)
+        val scan = if (longest <= MAX_SIDE) photo else {
+            val k = MAX_SIDE.toFloat() / longest
+            Bitmap.createScaledBitmap(photo, (photo.width * k).toInt(), (photo.height * k).toInt(), true)
+                .also { photo.recycle() }
+        }
+        draft = Draft(scan, emptyMap(), detecting = true)
+        viewModelScope.launch {
+            val found = runCatching { FieldDetector.detect(scan) }.getOrDefault(emptyMap())
+            val d = draft
+            if (d != null && d.scan === scan) draft = d.copy(boxes = found, detecting = false)
+        }
+    }
+
+    fun addBox(r: RectF) { draft = draft?.let { it.copy(extra = it.extra + r) } }
+    fun removeBox(index: Int) { draft = draft?.let { d -> d.copy(extra = d.extra.filterIndexed { i, _ -> i != index }) } }
     fun setRecipient(v: String) { draft = draft?.copy(recipient = v) }
     fun setDate(d: LocalDate) { draft = draft?.copy(date = d) }
     fun setDocType(t: String) { draft = draft?.copy(docType = t) }
@@ -85,14 +109,14 @@ class KisneViewModel(app: Application) : AndroidViewModel(app) {
 
     fun preview(withMark: Boolean): Bitmap? = draft?.let { d ->
         val mark = if (withMark && d.code != null) Mark(d.code, d.recipient.trim(), d.purpose.orEmpty(), d.date) else null
-        CopyRenderer.render(d.scan, d.boxes, d.hidden, mark)
+        CopyRenderer.render(d.scan, d.boxes, d.hidden, mark, d.extra)
     }
 
     fun commit() {
         val d = draft ?: return
         val code = d.code ?: return
         val record = CopyRecord(code, d.recipient.trim(), d.purpose.orEmpty(), d.date, d.hidden, d.docType)
-        val image = CopyRenderer.render(d.scan, d.boxes, d.hidden, Mark(code, record.recipient, record.purpose, d.date))
+        val image = CopyRenderer.render(d.scan, d.boxes, d.hidden, Mark(code, record.recipient, record.purpose, d.date), d.extra)
         viewModelScope.launch { repo.add(record) }
         lastMade = record to image
         discardDraft()          // the original scan is gone from here on
@@ -132,4 +156,6 @@ class KisneViewModel(app: Application) : AndroidViewModel(app) {
     fun simulateTampering() = viewModelScope.launch { (repo as? SecureCopyRepository)?.simulateTampering() }
 
     override fun onCleared() { discardDraft(); clearLastMade() }
+
+    private companion object { const val MAX_SIDE = 2400 }
 }
