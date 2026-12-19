@@ -20,7 +20,7 @@ data class Mark(val code: String, val recipient: String, val purpose: String, va
  * copy code across the whole card, like core/marks.py. The result is a brand-new bitmap,
  * so the exported PNG carries no camera or location metadata.
  *
- * BACKEND: add the three QR marks ("KD:" + code) with ZXing at the same places as marks.py.
+ * Three QR marks with the same code are added on top (QrMarks), like marks.py.
  */
 object CopyRenderer {
     fun render(scan: Bitmap, boxes: FieldBoxes, hidden: Set<IdField>, mark: Mark?): Bitmap {
@@ -67,6 +67,7 @@ object CopyRenderer {
             }
             y += stepY; row++
         }
+        QrMarks.draw(canvas, out.width, out.height, mark.code)
         return out
     }
 }

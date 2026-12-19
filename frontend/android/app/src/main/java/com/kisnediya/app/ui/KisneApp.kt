@@ -39,7 +39,7 @@ private object Routes {
     const val HOME = "home"; const val SCAN = "scan"; const val RECIPIENT = "recipient"; const val HIDE = "hide"
     const val REVIEW = "review"; const val DONE = "done"; const val COPIES = "copies"; const val COPY = "copy/{code}"
     const val TRACE = "trace"; const val RESULT = "result"; const val SECURITY = "security"; const val SETTINGS = "settings"
-    const val PROMISE = "promise"
+    const val PROMISE = "promise"; const val TRACE_CAMERA = "trace/camera"
 }
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
@@ -54,6 +54,7 @@ private val TABS = listOf(
 private fun MainNav(vm: KisneViewModel, authenticate: (String, () -> Unit) -> Unit) {
     val nav = rememberNavController()
     val copies by vm.copies.collectAsState()
+    val integrity by vm.integrity.collectAsState()
     val current = nav.currentBackStackEntryAsState().value?.destination?.route
 
     fun tab(route: String) = nav.navigate(route) {
@@ -103,15 +104,25 @@ private fun MainNav(vm: KisneViewModel, authenticate: (String, () -> Unit) -> Un
         }
 
         composable(Routes.TRACE) {
-            TraceScreen(bottomBar, lock, onScanPhoto = null, onTyped = vm::traceTyped, onResult = { nav.navigate(Routes.RESULT) })
+            TraceScreen(bottomBar, lock, onScanPhoto = { nav.navigate(Routes.TRACE_CAMERA) },
+                onTyped = vm::traceTyped, onResult = { nav.navigate(Routes.RESULT) })
+        }
+        composable(Routes.TRACE_CAMERA) {
+            TraceCameraScreen(onBack = { nav.popBackStack() }, onFound = { code ->
+                vm.traceCode(code)
+                nav.navigate(Routes.RESULT) { popUpTo(Routes.TRACE) }
+            })
         }
         composable(Routes.RESULT) { TraceResultScreen(vm.lastResult, onBack = { nav.popBackStack() }) }
 
-        composable(Routes.SECURITY) { SecurityScreen(vm.settings, bottomBar, lock) { nav.navigate(Routes.SETTINGS) } }
+        composable(Routes.SECURITY) {
+            SecurityScreen(vm.settings, integrity, bottomBar, lock, onRecheck = { vm.recheckLog() }) { nav.navigate(Routes.SETTINGS) }
+        }
         composable(Routes.SETTINGS) {
             SettingsScreen(vm.settings, vm::updateSettings, onBack = { nav.popBackStack() },
                 onPromise = { nav.navigate(Routes.PROMISE) },
-                onWipe = { vm.deleteAll(); nav.popBackStack(Routes.HOME, inclusive = false) })
+                onWipe = { vm.deleteAll(); nav.popBackStack(Routes.HOME, inclusive = false) },
+                onSimulateTamper = { vm.simulateTampering(); nav.navigate(Routes.SECURITY) { popUpTo(Routes.HOME) } })
         }
     }
 }

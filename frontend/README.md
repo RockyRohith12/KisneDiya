@@ -5,7 +5,7 @@ Two parts:
 | Folder | What it is | How to open it |
 | --- | --- | --- |
 | `prototype/` | A clickable phone prototype that works fully offline. Take a photo of a card, mark and hide the sensitive parts, make the marked copy, then trace a copy from a photo by reading its QR marks. | Open `prototype/index.html` in Chrome. On a phone, "Take photo" opens the camera. |
-| `android/` | The Kotlin + Jetpack Compose screens for the real app | See `android/README.md`. It builds in Android Studio and has not been compiled yet. |
+| `android/` | The Kotlin + Jetpack Compose screens for the real app | See `android/README.md`. Open the `android` folder itself in Android Studio. |
 
 **Use made-up IDs only**, like the rest of this repository.
 

@@ -13,7 +13,7 @@ fun CopiesScreen(copies: List<CopyRecord>, bottomBar: @Composable () -> Unit, on
     Screen(title = "My copies", onLock = onLock, bottomBar = bottomBar) {
         if (copies.isEmpty()) InfoCard("No copies", "Protected copies you make will be listed here.")
         copies.reversed().forEach { c ->
-            ClickRow(c.recipient, "${c.purpose} · ${c.date.pretty()}", trailing = c.code) { onOpen(c.code) }
+            ClickRow(c.recipient, "${c.docType} · ${c.purpose} · ${c.date.pretty()}", trailing = c.code) { onOpen(c.code) }
         }
     }
 }
@@ -27,7 +27,7 @@ fun CopyDetailScreen(copy: CopyRecord?, onBack: () -> Unit, onDelete: (String) -
         onBack = onBack,
         footer = { SecondaryButton("Delete this record") { confirm = true } },
     ) {
-        InfoCard("Code ${copy.code}", "${copy.purpose} · ${copy.date.pretty()}")
+        InfoCard("Code ${copy.code}", "${copy.docType} · ${copy.purpose} · ${copy.date.pretty()}")
         InfoCard("Hidden on this copy", copy.hidden.joinToString(", ") { it.label }.ifEmpty { "Nothing" })
         Text("Your real ID is never stored, so the copy itself can't be shown again. Only this record is kept.", color = Muted, fontSize = 13.sp)
     }

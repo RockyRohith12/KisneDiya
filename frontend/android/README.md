@@ -2,14 +2,26 @@
 
 The Android screens for KisneDiya. The code and tracing rules are ported one-to-one from the Python kit (`core/codes.py`, `core/matcher.py`), so the app decides exactly like the tested engine.
 
-> Not compiled yet. It was written outside Android Studio. Expect a few small fixes on the first build.
+This folder is a complete Android Studio project.
 
-## Add it to the project
+## Build and run
 
-1. In Android Studio: **New Project → Empty Activity (Compose)**, package `com.kisnediya.app`, minimum SDK **API 30**.
-2. Copy the `app/src/main` folder over the new project's `app/src/main`.
-3. Merge `app/build.gradle.kts.snippet` into `app/build.gradle.kts`, then Sync.
-4. Run it on the phone. On the Scan screen, tap **Use the sample card (demo)** to try the whole flow without a real ID.
+1. Install Android Studio (it includes the Android SDK and a Java runtime).
+2. **File > Open** and choose this `frontend/android` folder, not the repository root.
+3. Wait for Gradle sync. The first sync downloads Gradle and the libraries, which takes a while.
+4. On your phone: turn on Developer options and USB debugging, connect it by USB and allow the computer.
+5. Select the phone at the top and press **Run**.
+6. On the Scan screen, tap **Use the sample card (demo)** to try the whole flow without a real ID.
+
+If sync fails with a Java version error: **Settings > Build, Execution, Deployment > Build Tools > Gradle > Gradle JDK**, choose a JDK 17 or 21. Don't accept "upgrade Android Gradle Plugin" prompts during the hackathon unless sync fails without them.
+
+## Demo flow
+
+1. Unlock with fingerprint or PIN, accept the promise.
+2. **Protect an ID**: sample card, choose document, recipient and purpose, check what is hidden, make the copy.
+3. Share the copy to another phone or open it on a laptop screen.
+4. **Trace > Scan with camera**: point at one QR mark on the copy. The recipient appears.
+5. **Security**: "Tamper-evident log" shows the check. **Settings > Demo: simulate a tampered record**, then the Security screen shows an alert.
 
 ## Screens
 
@@ -29,9 +41,10 @@ Bottom tabs: Home · My copies · Trace · Security (→ Settings)
 - Fingerprint, face or phone PIN on every open. The app locks again when you leave it, with a configurable delay (`AppLock.kt`, `MainActivity.kt`)
 - The app refuses to run on a phone with no screen lock
 - `FLAG_SECURE` blanks screenshots, screen recordings and the recent-apps preview
-- **No INTERNET permission** in the manifest, so the app physically cannot send data anywhere
+- **No INTERNET permission** in the manifest, so the app cannot send data anywhere. The permission that ML Kit's libraries request is removed with `tools:node="remove"`
 - Backups and device transfer are switched off (`data_extraction_rules.xml`, `backup_rules.xml`)
 - An optional second fingerprint check before opening My copies
+- The log is AES-256-GCM encrypted with a Keystore key, and every entry is sealed into an HMAC chain, so any change is detected (`SecureCopyRepository.kt`)
 - Shared files go to `cache/shared` only, never the gallery, and are deleted on the next launch or share
 
 **3. Extremely sensitive data**
@@ -41,12 +54,13 @@ Bottom tabs: Home · My copies · Trace · Security (→ Settings)
 - The scan lives only in memory (`Draft.scan`). It is recycled after the copy is made, when the app locks, or when you leave the flow.
 - The stored record is just code + recipient + purpose + date + which fields were hidden. There's no ID number and no image.
 
-## For the backend teammate: where to plug in
+## Status of each part
 
-| Hook | File | What to do |
+| Part | File | State |
 |---|---|---|
-| Encrypted log | `data/CopyRepository.kt` | Implement `CopyRepository` with Room + SQLCipher, passphrase wrapped by an Android Keystore key. `deleteAll()` also deletes the key. |
-| QR marks on copies | `data/CopyRenderer.kt` | Add the 3 `KD:<code>` QR marks with ZXing, at the same positions as `marks.py` |
-| Card crop and field boxes | `ScanScreen` in `MakeCopyScreens.kt` | Replace `SampleCard.boxes` with OpenCV crop + ML Kit text detection |
-| Trace from a photo | `KisneApp.kt` → `TraceScreen(onScanPhoto = …)` | Camera → read the QR and text marks → `vm.traceReadings(listOf(...))` |
-| Save settings and the promise flag | `KisneViewModel.kt` | Store them in DataStore |
+| QR marks on copies | `data/QrMarks.kt`, `data/CopyRenderer.kt` | Written; same places and content as `core/marks.py`. Test on a phone. |
+| Trace by camera | `ui/screens/TraceCamera.kt` | Written, on-device ML Kit. Test on a phone. |
+| Encrypted, tamper-evident log | `data/SecureCopyRepository.kt` | Written; see `docs/SECURITY.md`. Test on a phone. |
+| Document type in the log | `domain/Models.kt` | Written |
+| Card crop and field boxes for real IDs | `ScanScreen` in `MakeCopyScreens.kt` | Planned, see `docs/SCALING.md` |
+| Reading damaged text marks by camera | `TraceCamera.kt` | Planned |

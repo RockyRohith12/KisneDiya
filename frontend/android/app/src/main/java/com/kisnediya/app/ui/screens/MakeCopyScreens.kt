@@ -32,6 +32,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import com.kisnediya.app.data.SampleCard
 import com.kisnediya.app.data.ShareHelper
+import com.kisnediya.app.domain.DocTypes
 import com.kisnediya.app.domain.IdField
 import com.kisnediya.app.domain.PurposeRules
 import com.kisnediya.app.domain.Sensitivity
@@ -142,6 +143,12 @@ fun RecipientScreen(vm: KisneViewModel, onBack: () -> Unit, onNext: () -> Unit) 
             label = { Text("Given to") }, placeholder = { Text("e.g. Sri Sai Lodge, Bengaluru") },
             singleLine = true, modifier = Modifier.fillMaxWidth(),
         )
+        Text("Document", color = Muted, fontSize = 13.sp)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            DocTypes.all.forEach { t ->
+                FilterChip(selected = draft.docType == t, onClick = { vm.setDocType(t) }, label = { Text(t) })
+            }
+        }
         Text("Purpose", color = Muted, fontSize = 13.sp)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PurposeRules.hideFor.keys.forEach { p ->
@@ -217,7 +224,7 @@ fun ReviewScreen(vm: KisneViewModel, onBack: () -> Unit, onMade: () -> Unit) {
         InfoCard("Hidden for good", draft.hidden.joinToString(", ") { it.label }.ifEmpty { "Nothing" })
         InfoCard(
             "Marked for",
-            "${draft.recipient.trim()} · ${draft.purpose} · ${draft.date.pretty()}\nCode ${draft.code}, printed across the whole card plus 3 QR marks.",
+            "${draft.docType} · ${draft.recipient.trim()} · ${draft.purpose} · ${draft.date.pretty()}\nCode ${draft.code}, printed across the whole card plus 3 QR marks.",
         )
     }
 }

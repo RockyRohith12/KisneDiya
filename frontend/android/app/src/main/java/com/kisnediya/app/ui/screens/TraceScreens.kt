@@ -43,7 +43,7 @@ fun TraceScreen(
             }
         },
     ) {
-        InfoCard("Scan the copy", "The app reads the QR marks first, then the printed code. Several readings are combined before deciding.")
+        InfoCard("Scan the copy", "Point the camera at any QR mark on the found copy. If every QR mark is damaged, type the printed code instead.")
         if (onScanPhoto != null) SecondaryButton("Scan with camera", onScanPhoto)
         OutlinedTextField(
             value = typed, onValueChange = { typed = it.take(9) },
@@ -78,7 +78,7 @@ fun TraceResultScreen(result: TraceResult?, onBack: () -> Unit) {
         ) {
             Text(label, color = Muted, fontSize = 13.sp)
             Text(headline, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            r.copy?.takeIf { r.status == TraceStatus.IDENTIFIED }?.let { Text("${it.purpose} · ${it.date.pretty()}") }
+            r.copy?.takeIf { r.status == TraceStatus.IDENTIFIED }?.let { Text("${it.docType} copy · ${it.purpose} · ${it.date.pretty()}") }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 r.reading.forEachIndexed { i, ch ->
                     val hit = r.copy != null && r.copy.code.getOrNull(i) == ch

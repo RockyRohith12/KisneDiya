@@ -28,7 +28,17 @@ data class CopyRecord(
     val purpose: String,
     val date: LocalDate,
     val hidden: Set<IdField>,
+    val docType: String = "ID",
 )
+
+/**
+ * The kind of document is stored in the encrypted log and shown when tracing.
+ * It is deliberately NOT part of the printed code: a prefix such as "ADA" would
+ * make codes longer and tell a finder which copies are Aadhaar. See docs/SECURITY.md.
+ */
+object DocTypes {
+    val all = listOf("Aadhaar", "PAN card", "Driving licence", "Passport", "Voter ID", "Student ID", "Bank passbook", "Other")
+}
 
 /** Fixed, predictable rules. A local model may map free text to one of these keys; it never decides alone. */
 object PurposeRules {

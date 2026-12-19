@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kisnediya.app.data.LogIntegrity
 import com.kisnediya.app.ui.Settings as AppSettings
 import com.kisnediya.app.ui.components.*
 import com.kisnediya.app.ui.theme.Muted
@@ -16,11 +17,19 @@ import com.kisnediya.app.ui.theme.Red
 
 /** Criterion 2, made visible: every protection with its status and why it matters. */
 @Composable
-fun SecurityScreen(settings: AppSettings, bottomBar: @Composable () -> Unit, onLock: () -> Unit, onSettings: () -> Unit) {
+fun SecurityScreen(
+    settings: AppSettings,
+    integrity: LogIntegrity,
+    bottomBar: @Composable () -> Unit,
+    onLock: () -> Unit,
+    onRecheck: () -> Unit,
+    onSettings: () -> Unit,
+) {
     val when_ = when (settings.lockAfterSeconds) { 0 -> "as soon as you leave"; else -> "after ${settings.lockAfterSeconds} seconds away" }
     val rows = listOf(
         Triple("Fingerprint or PIN lock", true, "Opens only for you. Locks again $when_."),
         Triple("Screenshots blocked", settings.blockScreenshots, "Screenshots, screen recording and the recent-apps preview show a blank screen."),
+        Triple("Tamper-evident log", integrity.ok, integrity.message),
         Triple("Encrypted log", true, "AES-256 database. The key lives in the phone's secure hardware (Android Keystore) and can't be copied out."),
         Triple("No internet permission", true, "The app cannot send anything anywhere, even if it wanted to."),
         Triple("Originals never stored", true, "The scan is erased from memory after each copy. Nothing goes to your gallery."),
@@ -31,11 +40,15 @@ fun SecurityScreen(settings: AppSettings, bottomBar: @Composable () -> Unit, onL
             ListItem(
                 headlineContent = { Text(t) },
                 supportingContent = { Text(why, color = Muted, fontSize = 13.sp) },
-                trailingContent = { Text(if (on) "On" else "Off", color = if (on) Ok else Red) },
+                trailingContent = {
+                    val label = when { t == "Tamper-evident log" && !on -> "Alert"; on -> "On"; else -> "Off" }
+                    Text(label, color = if (on) Ok else Red)
+                },
                 colors = ListItemDefaults.colors(containerColor = com.kisnediya.app.ui.theme.Card),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+        SecondaryButton("Check the log again", onRecheck)
         ClickRow("Settings", "Lock timing, screenshots, delete everything", Icons.Filled.Settings, onClick = onSettings)
     }
 }
@@ -47,7 +60,9 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onPromise: () -> Unit,
     onWipe: () -> Unit,
+    onSimulateTamper: () -> Unit,
 ) {
+    var confirmTamper by remember { mutableStateOf(false) }
     var confirmWipe by remember { mutableStateOf(false) }
     Screen(title = "Settings", onBack = onBack) {
         SwitchRow("Block screenshots", "Recommended. Stops other apps seeing your IDs.", settings.blockScreenshots,
@@ -62,8 +77,16 @@ fun SettingsScreen(
             }
         }
         SecondaryButton("Read our promise again", onPromise)
+        SecondaryButton("Demo: simulate a tampered record") { confirmTamper = true }
         PrimaryButton("Delete everything", color = com.kisnediya.app.ui.theme.DangerBg) { confirmWipe = true }
     }
+    if (confirmTamper) ConfirmDialog(
+        title = "Simulate tampering?",
+        text = "For demos. This changes who your newest copy was given to, the way an attacker would, without updating its seal. The Security screen should then raise an alert. Use \"Delete everything\" afterwards to start a clean log.",
+        risky = "Change a record", safe = "Cancel",
+        onRisky = { confirmTamper = false; onSimulateTamper() },
+        onDismiss = { confirmTamper = false },
+    )
     if (confirmWipe) ConfirmDialog(
         title = "Delete everything?",
         text = "All records and the encryption key are destroyed. This can't be undone, and no copy you've shared can be traced afterwards.",

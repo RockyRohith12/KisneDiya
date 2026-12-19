@@ -1,15 +1,18 @@
 package com.kisnediya.app.ui
 
+import android.app.Application
+import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kisnediya.app.data.CopyRenderer
 import com.kisnediya.app.data.CopyRepository
 import com.kisnediya.app.data.FieldBoxes
-import com.kisnediya.app.data.InMemoryCopyRepository
+import com.kisnediya.app.data.LogIntegrity
+import com.kisnediya.app.data.SecureCopyRepository
 import com.kisnediya.app.data.Mark
 import com.kisnediya.app.domain.Codes
 import com.kisnediya.app.domain.CopyRecord
@@ -30,6 +33,7 @@ data class Draft(
     val date: LocalDate = LocalDate.now(),
     val hidden: Set<IdField> = emptySet(),
     val code: String? = null,
+    val docType: String = "Student ID",
 )
 
 data class Settings(
@@ -38,17 +42,18 @@ data class Settings(
     val fingerprintForCopies: Boolean = true,
 )
 
-class KisneViewModel(
-    private val repo: CopyRepository = InMemoryCopyRepository(),   // BACKEND: inject the encrypted repository
-) : ViewModel() {
+class KisneViewModel(app: Application) : AndroidViewModel(app) {
+    private val repo: CopyRepository = SecureCopyRepository(app)
+    private val prefs = app.getSharedPreferences("kisnediya", Context.MODE_PRIVATE)
 
     val copies: StateFlow<List<CopyRecord>> = repo.copies
+    val integrity: StateFlow<LogIntegrity> = repo.integrity
 
     var unlocked by mutableStateOf(false)
         private set
     var authInProgress by mutableStateOf(false)
-    var promiseSeen by mutableStateOf(false)
-        private set   // BACKEND: persist in DataStore
+    var promiseSeen by mutableStateOf(prefs.getBoolean("promiseSeen", false))
+        private set
     var settings by mutableStateOf(Settings())
         private set
     var draft by mutableStateOf<Draft?>(null)
@@ -60,13 +65,14 @@ class KisneViewModel(
 
     fun unlock() { unlocked = true }
     fun lock() { unlocked = false; discardDraft(); clearLastMade() }
-    fun acceptPromise() { promiseSeen = true }
+    fun acceptPromise() { promiseSeen = true; prefs.edit().putBoolean("promiseSeen", true).apply() }
     fun updateSettings(s: Settings) { settings = s }
 
     // ---------- making a copy ----------
     fun startDraft(scan: Bitmap, boxes: FieldBoxes) { discardDraft(); draft = Draft(scan, boxes) }
     fun setRecipient(v: String) { draft = draft?.copy(recipient = v) }
     fun setDate(d: LocalDate) { draft = draft?.copy(date = d) }
+    fun setDocType(t: String) { draft = draft?.copy(docType = t) }
     fun setPurpose(p: String) {
         draft = draft?.copy(purpose = p, hidden = PurposeRules.hideFor[p].orEmpty())
     }
@@ -85,7 +91,7 @@ class KisneViewModel(
     fun commit() {
         val d = draft ?: return
         val code = d.code ?: return
-        val record = CopyRecord(code, d.recipient.trim(), d.purpose.orEmpty(), d.date, d.hidden)
+        val record = CopyRecord(code, d.recipient.trim(), d.purpose.orEmpty(), d.date, d.hidden, d.docType)
         val image = CopyRenderer.render(d.scan, d.boxes, d.hidden, Mark(code, record.recipient, record.purpose, d.date))
         viewModelScope.launch { repo.add(record) }
         lastMade = record to image
@@ -107,14 +113,23 @@ class KisneViewModel(
         return true
     }
 
-    /** BACKEND: call this with every QR/text reading found in a photo of the found copy. */
+    /** Several readings of the SAME mark (for example text marks), combined place by place. */
     fun traceReadings(readings: List<String>) {
         lastResult = Matcher.match(Matcher.vote(readings), copies.value)
+    }
+
+    /** A QR mark reads completely or not at all, so a camera result is matched directly. */
+    fun traceCode(code: String) {
+        lastResult = Matcher.match(code, copies.value)
     }
 
     // ---------- deleting ----------
     fun delete(code: String) = viewModelScope.launch { repo.delete(code) }
     fun deleteAll() = viewModelScope.launch { repo.deleteAll() }
+
+    // ---------- tamper check (demo) ----------
+    fun recheckLog() = viewModelScope.launch { (repo as? SecureCopyRepository)?.recheck() }
+    fun simulateTampering() = viewModelScope.launch { (repo as? SecureCopyRepository)?.simulateTampering() }
 
     override fun onCleared() { discardDraft(); clearLastMade() }
 }
