@@ -20,7 +20,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </head>
 <body>
 <style>
-.wrap{max-width:1240px;margin:0 auto;padding:28px 16px 48px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:40px;align-items:start}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 16px 48px;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);padding-top:16px}}
 .top h1{font-size:clamp(32px,4.4vw,48px)}
 .top p{color:var(--mute);max-width:60ch;margin:12px 0 0}
@@ -38,14 +38,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .scr{background:var(--app);color:var(--aw);border-radius:34px;height:min(800px,86vh);min-height:600px;overflow:hidden;display:flex;flex-direction:column;position:relative}
 </style>
 <div class="wrap">
-<div class="side">
-  <div class="top">
-    <h1>KisneDiya, the app</h1>
-    <p>Every ID copy you share gets its own code. If a copy turns up somewhere it shouldn't, scan it and see who you gave it to. Take a photo of a card (on a phone it opens the camera), hide what isn't needed, make the marked copy, then photograph that copy to trace it. The marking and tracing follow the same rules as the team's Python engine.</p>
-    <div class="tag">Prototype with a made-up sample student card. No real IDs.</div>
-  </div>
-  <div class="crit" id="crit"></div>
-</div>
 <div class="phone"><div class="scr" id="app"></div></div>
 </div>
 
@@ -643,8 +635,9 @@ function demo(screen) {
   S.stack = ["home"]; S.screen = screen === "lock" ? "home" : screen; render();
   if (innerWidth <= 900) document.querySelector(".phone").scrollIntoView({ behavior: "smooth" });
 }
-document.getElementById("crit").innerHTML = CRIT.map(([h, items]) => `<section><h2>${h}</h2><ul>${items.map(([t, s]) => `<li><span>${t}</span><button data-demo="${s}">Show</button></li>`).join("")}</ul></section>`).join("");
-document.getElementById("crit").addEventListener("click", e => { const b = e.target.closest("[data-demo]"); if (b) demo(b.dataset.demo); });
+const critEl = document.getElementById("crit");
+if (critEl) critEl.innerHTML = CRIT.map(([h, items]) => `<section><h2>${h}</h2><ul>${items.map(([t, s]) => `<li><span>${t}</span><button data-demo="${s}">Show</button></li>`).join("")}</ul></section>`).join("");
+if (critEl) critEl.addEventListener("click", e => { const b = e.target.closest("[data-demo]"); if (b) demo(b.dataset.demo); });
 
 function start0(saved) {
   if (saved && saved.copies) {
