@@ -13,6 +13,14 @@ This folder is a complete Android Studio project.
 5. Select the phone at the top and press **Run**.
 6. On the Scan screen, tap **Use the sample card (demo)** to try the whole flow without a real ID.
 
+**Without Android Studio** (for example in IntelliJ IDEA or VS Code), with JDK 17+ and the Android SDK installed:
+
+1. Create `local.properties` in this folder with the SDK path, for example `sdk.dir=C\:\\Users\\you\\AppData\\Local\\Android\\Sdk`. This file is ignored by Git.
+2. Run `.\gradlew.bat assembleDebug` (Windows) or `./gradlew assembleDebug` (Mac or Linux) in this folder.
+3. The APK is at `app/build/outputs/apk/debug/app-debug.apk`. Send it to the phone and open it to install, or use `adb install` with USB debugging on.
+
+The phone needs Android 11 or newer and a screen lock.
+
 If sync fails with a Java version error: **Settings > Build, Execution, Deployment > Build Tools > Gradle > Gradle JDK**, choose a JDK 17 or 21. Don't accept "upgrade Android Gradle Plugin" prompts during the hackathon unless sync fails without them.
 
 ## Demo flow
@@ -40,7 +48,7 @@ Bottom tabs: Home · My copies · Trace · Security (→ Settings)
 **2. App security**
 - Fingerprint, face or phone PIN on every open. The app locks again when you leave it, with a configurable delay (`AppLock.kt`, `MainActivity.kt`)
 - The app refuses to run on a phone with no screen lock
-- `FLAG_SECURE` blanks screenshots, screen recordings and the recent-apps preview
+- `FLAG_SECURE` blanks screenshots, screen recordings and the recent-apps preview. It is on by default; the owner can switch it off in Settings, and the Security screen then shows it as off.
 - **No INTERNET permission** in the manifest, so the app cannot send data anywhere. The permission that ML Kit's libraries request is removed with `tools:node="remove"`
 - Backups and device transfer are switched off (`data_extraction_rules.xml`, `backup_rules.xml`)
 - An optional second fingerprint check before opening My copies
@@ -58,9 +66,10 @@ Bottom tabs: Home · My copies · Trace · Security (→ Settings)
 
 | Part | File | State |
 |---|---|---|
-| QR marks on copies | `data/QrMarks.kt`, `data/CopyRenderer.kt` | Written; same places and content as `core/marks.py`. Test on a phone. |
-| Trace by camera | `ui/screens/TraceCamera.kt` | Written, on-device ML Kit. Test on a phone. |
-| Encrypted, tamper-evident log | `data/SecureCopyRepository.kt` | Written; see `docs/SECURITY.md`. Test on a phone. |
-| Document type in the log | `domain/Models.kt` | Written |
-| Card crop and field boxes for real IDs | `ScanScreen` in `MakeCopyScreens.kt` | Planned, see `docs/SCALING.md` |
+| QR marks on copies | `data/QrMarks.kt`, `data/CopyRenderer.kt` | Working on a phone; same places and content as `core/marks.py` |
+| Trace by camera | `ui/screens/TraceCamera.kt` | Working on a phone; a QR code must match a copy exactly |
+| Encrypted, tamper-evident log | `data/SecureCopyRepository.kt` | Working on a phone; see `docs/SECURITY.md` |
+| Finding sensitive fields on any ID | `data/FieldDetector.kt` | Working on a phone: on-device text, barcode and face detection |
+| Covering extra areas by hand | `HideFieldsScreen` in `MakeCopyScreens.kt` | Working on a phone |
+| Document type in the log | `domain/Models.kt` | Working |
 | Reading damaged text marks by camera | `TraceCamera.kt` | Planned |

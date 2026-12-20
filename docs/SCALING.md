@@ -6,7 +6,7 @@ The Round 2 prototype proves the full loop on one phone: hide, mark, log, trace,
 
 | Part | Prototype | Product |
 | --- | --- | --- |
-| Finding ID fields | Fixed boxes for one made-up sample card | On-device detection for each Indian ID layout (section 2) |
+| Finding ID fields | On-device text, barcode and face detection with general rules (ID numbers, PAN, dates of birth, the ID's own QR, the photo); the user can cover more by hand | Detection tuned to each Indian ID layout (section 2) |
 | Marks | Repeated text code + 3 QR marks | Same, plus an invisible mark (section 3) |
 | Reading damaged copies | QR marks by camera; text code typed by hand | On-device AI that reads damaged text marks (section 3) |
 | Log | Encrypted, tamper-evident, on one phone | Same, plus an encrypted backup the user controls (section 4) |
@@ -18,6 +18,8 @@ The Round 2 prototype proves the full loop on one phone: hide, mark, log, trace,
 2. **Recognise the document.** A small on-device image classifier picks the layout: Aadhaar, PAN, driving licence, voter ID, passport, student ID or bank passbook.
 3. **Find the fields.** On-device text recognition (ML Kit, which reads Latin and Devanagari script) plus rules per layout. For example, a 12-digit group on an Aadhaar card is the number, and 5 letters, 4 digits and a letter on a PAN card is the PAN.
 4. **The user always confirms.** Suggested boxes are shown, and the user can add, move or remove any box before sharing.
+
+**Built today:** step 3 without the per-layout rules, and step 4 (`FieldDetector.kt`, and drag-to-cover in `MakeCopyScreens.kt`). It already finds the ID number, date of birth, ID QR and photo on a real student ID. Steps 1 and 2 come next.
 
 Training data comes from synthetic cards we generate, never from real IDs.
 
@@ -58,7 +60,7 @@ Hostels, PGs, rental agencies and HR teams hold hundreds of ID copies. India's d
 
 | Stage | Adds |
 | --- | --- |
-| Round 2 prototype | Full loop on one phone, QR tracing by camera, tamper-evident log |
+| Round 2 prototype (done) | Full loop on one phone, on-device AI field detection, QR tracing by camera, tamper-evident log |
 | Final, Dec 26–27 | Tested on the iQOO 16; reading damaged text marks by camera; measured results on printed copies |
 | First release | Aadhaar, PAN and driving licence layouts; Hindi and Kannada screens; encrypted backup |
 | Later | Organisation edition, invisible marks, more ID types and languages |

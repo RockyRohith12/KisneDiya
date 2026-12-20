@@ -53,6 +53,10 @@ def main():
 
     copies = CopyLog().copies
     for reading in readings:
+        if args.photo and reading not in {c["code"] for c in copies}:
+            # A QR mark reads completely or not at all: no exact match means not ours.
+            print(f"Cannot identify this copy: {reading} was not made from this log.")
+            continue
         show(reading, copies)
 
 

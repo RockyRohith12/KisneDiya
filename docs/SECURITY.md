@@ -20,7 +20,7 @@ KisneDiya handles copies of government IDs, so it is designed so that there is a
 | --- | --- |
 | The app cannot send data anywhere | No internet permission. Visible in Settings > Apps > KisneDiya > Permissions. Libraries that ask for it are blocked in the manifest. |
 | Records open only for the owner | Fingerprint, face or phone PIN on every open; locks again when the user leaves |
-| Other apps can't see the screen | Screenshots, screen recording and the recent-apps preview are blank |
+| Other apps can't see the screen | Screenshots, screen recording and the recent-apps preview are blank. On by default; the Security screen shows if the owner has switched it off. |
 | Records stay on this phone | Google backup and device transfer are switched off |
 | No hidden behaviour | The source code is public |
 

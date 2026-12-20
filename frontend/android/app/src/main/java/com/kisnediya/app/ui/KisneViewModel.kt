@@ -22,6 +22,7 @@ import com.kisnediya.app.domain.IdField
 import com.kisnediya.app.domain.Matcher
 import com.kisnediya.app.domain.PurposeRules
 import com.kisnediya.app.domain.TraceResult
+import com.kisnediya.app.domain.TraceStatus
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -142,9 +143,15 @@ class KisneViewModel(app: Application) : AndroidViewModel(app) {
         lastResult = Matcher.match(Matcher.vote(readings), copies.value)
     }
 
-    /** A QR mark reads completely or not at all, so a camera result is matched directly. */
+    /**
+     * A QR mark reads completely or not at all. So a QR code must match one of our copies
+     * EXACTLY; anything else was not made on this phone. This stops a stranger's copy
+     * that happens to share 4 characters from ever being named.
+     */
     fun traceCode(code: String) {
-        lastResult = Matcher.match(code, copies.value)
+        val copy = copies.value.find { it.code == code }
+        lastResult = if (copy != null) TraceResult(TraceStatus.IDENTIFIED, copy, 6, code)
+        else TraceResult(TraceStatus.UNKNOWN, null, 0, code)
     }
 
     // ---------- deleting ----------

@@ -17,18 +17,40 @@ Round 2 prototype. It shows every function on one phone; [docs/SCALING.md](docs/
 | Part | State |
 | --- | --- |
 | Python engine: codes, marks, matching, damage tests | Working |
-| Android app: scan, choose what to hide, mark, share | Prototype (fields found on the sample card only) |
-| Trace by camera with on-device ML Kit | Prototype |
-| Encrypted, tamper-evident log with fingerprint lock | Prototype |
+| Android app: scan, choose what to hide, mark, share | Working on a real phone |
+| On-device AI finds ID numbers, dates of birth, QR codes and photos on any ID | Working; the user checks and can cover more by hand |
+| Trace by camera with on-device ML Kit | Working on a real phone |
+| Encrypted, tamper-evident log with fingerprint lock | Working on a real phone |
 | Web prototype (`frontend/prototype`) | Working, offline |
-| Reading damaged text marks with on-device AI | Planned |
-| Field detection on real Aadhaar, PAN and other layouts | Planned |
+| Reading damaged text marks by camera | Planned; typed by hand today |
+| Tests on printed, physically damaged copies | Planned |
+
+## Try it
+
+1. Download `app-debug.apk` from this repository's **Releases** page, or from the prototype link in our submission.
+2. Open it on an Android 11 or newer phone and allow installing from this source.
+3. The phone needs a screen lock (fingerprint or PIN). Unlock KisneDiya, then **Protect an ID > Use the sample card (demo)** to try the whole flow without a real ID.
+4. Share the copy, open it on another screen, then **Trace > Scan with camera** and point at a QR mark.
+5. **Settings > Demo: simulate a tampered record** shows what happens when the log is changed.
+
+## What runs on the phone
+
+Everything. There is no server and no internet permission.
+
+| Phone feature | What KisneDiya uses it for | Code |
+| --- | --- | --- |
+| On-device AI (Google ML Kit: text, barcode and face detection) | Finds the ID number, date of birth, the ID's own QR and the photo on any ID | `data/FieldDetector.kt` |
+| Camera (CameraX + ML Kit barcode scanning) | Reads QR marks live when tracing a found copy | `ui/screens/TraceCamera.kt` |
+| Fingerprint, face or PIN (BiometricPrompt) | Locks the app and its log | `security/AppLock.kt` |
+| Android Keystore | Holds the AES-256 key that encrypts the log and the HMAC key that seals it | `data/SecureCopyRepository.kt` |
+| `FLAG_SECURE` | Blanks screenshots, screen recording and the recent-apps preview (on by default) | `MainActivity.kt` |
+| Share sheet | Sends the flattened copy to WhatsApp, email or a form, from a cache folder that is cleared after each share | `data/ShareHelper.kt` |
 
 ## Repository layout
 
 | Folder | What it is |
 | --- | --- |
-| `frontend/android/` | The Android app (Kotlin, Jetpack Compose). Open this folder in Android Studio. |
+| `frontend/android/` | The Android app (Kotlin, Jetpack Compose, minimum Android 11). Open this folder in Android Studio. |
 | `frontend/prototype/` | Clickable web prototype. Open `index.html` in Chrome. |
 | `core/`, `trace.py`, `make_test_sheet.py` | Python engine and test kit |
 | `docs/` | [Security model](docs/SECURITY.md) and [scaling plan](docs/SCALING.md) |
@@ -54,9 +76,17 @@ Naming the wrong person is worse than naming nobody, so the app says when it can
 
 ## Run the Android app
 
-1. Install Android Studio and open the `frontend/android` folder.
-2. Wait for Gradle sync, connect a phone with USB debugging on, and press **Run**.
-3. On the Scan screen, tap **Use the sample card (demo)** to try the whole flow without a real ID.
+**With Android Studio:** open the `frontend/android` folder, wait for Gradle sync, connect a phone with USB debugging on, and press **Run**.
+
+**From the command line** (needs JDK 17 or newer and the Android SDK):
+
+```
+cd frontend/android
+.\gradlew.bat assembleDebug        # Windows
+./gradlew assembleDebug            # Mac or Linux
+```
+
+The APK is written to `frontend/android/app/build/outputs/apk/debug/app-debug.apk`. Copy it to the phone and open it to install.
 
 Details: [frontend/android/README.md](frontend/android/README.md).
 
@@ -88,11 +118,15 @@ These commands are for Windows. On Mac or Linux, use `.venv/bin/python` instead.
 | `.venv\Scripts\python trace.py photos/crumpled.jpg` | Traces a copy from a photo |
 | `.venv\Scripts\python trace.py --typed "K7?4M?"` | Traces from a code you read yourself, with `?` for unreadable places |
 | `.venv\Scripts\python check_damage.py` | Runs the simulated damage test |
-| `.venv\Scripts\python -m pytest` | Runs the automatic checks |
+| `.venv\Scripts\python -m pytest` | Runs the automatic checks, including the stranger-code tests |
 
-## Simulated test results
+## Test results
 
-QR marks only, 100 copies for each type of damage. The damage is made by software, so these results do not show how real crumpled paper will behave. Tests on printed copies come next.
+All results below are **simulated**: the damage is made by software. Tests on printed, crumpled and torn copies come next, so treat these as an upper bound.
+
+### Reading QR marks on damaged copies
+
+100 copies for each type of damage, read by the Python engine (`check_damage.py`).
 
 | Damage | Correct | Not read | Wrong person |
 | --- | --- | --- | --- |
@@ -102,6 +136,24 @@ QR marks only, 100 copies for each type of damage. The damage is made by softwar
 | Half missing | 100 | 0 | 0 |
 | Photocopied twice | 100 | 0 | 0 |
 | Half missing, crumpled and compressed | 85 | 15 | 0 |
+
+### Partly readable codes
+
+Log of 50 copies, 200 readings per copy (`tests/test_strangers.py`).
+
+| Unreadable characters | Correct | Wrong person |
+| --- | --- | --- |
+| 0, 1 or 2 of 6 | 100% | 0 |
+| 3 of 6 | 0%: the app asks for another mark | 0 |
+
+### Copies that were not made from your log
+
+The risk to avoid is naming someone for a copy that was never theirs.
+
+| How the code was read | Wrongly named |
+| --- | --- |
+| QR mark by camera | **Never.** A QR mark reads completely or not at all, so it must match a copy exactly. |
+| Full code typed by hand, log of 10 / 50 / 200 copies | 0.04% / 0.2% / 0.7% of random codes. Most near-misses show as "possible match" instead. |
 
 ## Privacy and security
 
