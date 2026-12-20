@@ -27,7 +27,7 @@ Round 2 prototype. It shows every function on one phone; [docs/SCALING.md](docs/
 
 ## Try it
 
-1. Download the APK from the **Prototype** link in our submission (Google Drive, about 53 MB, because the on-device AI models are built in), or build it yourself as shown under **Run the Android app**.
+1. Download the APK from the **Prototype** link in our submission (Google Drive, about 130 MB, because the on-device AI models are built in), or build it yourself as shown under **Run the Android app**.
 2. Open it on an Android 11 or newer phone and allow installing from this source.
 3. The phone needs a screen lock (fingerprint or PIN). Unlock KisneDiya, then **Protect an ID > Use the sample card (demo)** to try the whole flow without a real ID.
 4. Share the copy, open it on another screen, then **Trace > Scan with camera** and point at a QR mark.
